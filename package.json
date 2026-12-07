@@ -11,7 +11,7 @@
     "build:web": "npm --prefix web ci && npm --prefix web run build",
     "dev:web": "npm --prefix web run dev"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "dependencies": {
     "axios": "^1.7.8",
     "cors": "^2.8.5",

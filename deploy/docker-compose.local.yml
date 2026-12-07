@@ -1,0 +1,32 @@
+# Instalação genérica em um único computador ou servidor, sem proxy. Usa o .env da raiz do projeto.
+#   docker compose -f deploy/docker-compose.local.yml up -d --build
+# A porta fica só em 127.0.0.1: para acessar de fora, ponha um proxy reverso com HTTPS na frente.
+name: whatsapp-new-local
+services:
+  api:
+    build:
+      context: ..
+    image: whatsapp-new:local
+    hostname: whatsapp-new
+    restart: unless-stopped
+    init: true
+    env_file: ../.env
+    environment:
+      NODE_ENV: production
+      TLS: proxy
+      PORT: "3000"
+      DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
+    volumes:
+      - auth:/app/.wwebjs_auth
+      - data:/app/data
+      - qrcodes:/app/qrcodes
+      - media:/app/src/media
+    shm_size: 512m
+
+volumes:
+  auth:
+  data:
+  qrcodes:
+  media:

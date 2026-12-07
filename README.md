@@ -2,21 +2,56 @@
 
 <img src="web/public/favicon.svg" width="56" alt="" />
 
-WhatsappNew é uma API HTTP para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e atender as conversas por um painel web.
+WhatsappNew é um projeto de código aberto (MIT) para instalar no seu próprio ambiente: um painel web de atendimento e uma API HTTP para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)). Não é um serviço: não há instância pública nem cadastro, cada pessoa roda a sua.
+
+Apresentação do projeto: https://www.kemle.com.br/whatsappnew/
+
+> [!WARNING]
+> **Este projeto não é a API oficial do WhatsApp/Meta.** Ele usa o WhatsApp Web (whatsapp-web.js). O número pode ser restringido ou banido. Use por sua conta e risco e respeite os termos do WhatsApp. WhatsApp é marca da Meta; este projeto não tem afiliação, patrocínio nem endosso da Meta.
 
 ## Requisitos
 
-- Node.js 20 ou superior
-- Chromium/Chrome (baixado pelo Puppeteer na instalação)
-- ffmpeg: vem pelo pacote `ffmpeg-static`, usado para converter áudio gravado no navegador em mensagem de voz
+- Git
+- Um número de WhatsApp ativo no celular, para ler o QR Code
+- Com Docker: Docker com o plugin Compose (o Chromium já vai na imagem)
+- Com Node: Node.js 20 ou superior. O Chrome é baixado pelo Puppeteer no `npm ci`; no Linux, podem faltar bibliotecas do sistema ([guia do Puppeteer](https://pptr.dev/troubleshooting)). O ffmpeg vem pelo pacote `ffmpeg-static`
 
 ## Instalação
 
 ```bash
-npm ci
-cp .env.example .env   # preencha as variáveis
-npm start              # ou: npm run dev (reinicia ao salvar)
+git clone https://github.com/medeirosnvk/whatsapp-new.git
+cd whatsapp-new
+cp .env.example .env
+openssl rand -hex 32   # cole o resultado em API_KEY, no .env
 ```
+
+A `API_KEY` é a senha do painel e da API: não a publique. Depois escolha uma das duas formas.
+
+### Com Docker
+
+```bash
+docker compose -f deploy/docker-compose.local.yml up -d --build
+docker compose -f deploy/docker-compose.local.yml logs -f   # acompanhar
+```
+
+Usa o `Dockerfile` do projeto e o `.env` da raiz. As sessões e as mídias ficam em volumes do Docker. Se a porta 3000 estiver ocupada, coloque `HOST_PORT=3001` antes do comando.
+
+### Com Node
+
+```bash
+npm ci
+npm run build:web   # gera o painel e a documentação
+npm start           # ou: npm run dev (reinicia a API ao salvar)
+```
+
+### Abrir o painel e ler o QR Code
+
+1. Abra http://localhost:3000/painel/ e entre com a sua `API_KEY`.
+2. Crie uma conexão com um nome (por exemplo, `loja`).
+3. No celular, em WhatsApp > Aparelhos conectados > Conectar um aparelho, leia o QR Code. Ele vale por poucos minutos (`QR_TIMEOUT_MINUTES`); se expirar, crie a conexão de novo.
+4. As conversas aparecem no painel. A documentação interativa da API fica em http://localhost:3000/docs/.
+
+Para acessar de outro computador, publique com um proxy reverso e HTTPS (exemplo de nginx no fim deste arquivo). Não exponha a porta sem HTTPS: a chave trafega em cada chamada.
 
 ## Variáveis de ambiente
 
@@ -25,15 +60,11 @@ npm start              # ou: npm run dev (reinicia ao salvar)
 | `PORT` | sim | Porta do servidor |
 | `API_KEY` | sim | Chave exigida no header `x-api-key`. Sem ela todas as rotas respondem 503 |
 | `QR_TIMEOUT_MINUTES` | não | Prazo para ler o QR Code de uma sessão nova. Depois disso ela é descartada. Padrão: 5 |
-| `HOST_IP` | sim | Endereço público da API, usado na URL das mídias recebidas |
+| `HOST_IP` | sim | Endereço da API sem a porta (ex.: `http://localhost`), usado na URL das mídias recebidas |
 | `NODE_ENV` | não | `production` liga o HTTPS |
 | `SSL_CERT_DIR` | com `production` sem proxy | Pasta do certificado HTTPS (ex.: `/etc/letsencrypt/live/seu-dominio.com`) |
 | `TLS` | não | `proxy`: sobe em HTTP mesmo em `production`, com o HTTPS no proxy reverso |
 | `DATA_DIR` | não | Pasta do `clientData.json`. Padrão: raiz do projeto |
-
-## Deploy com Docker
-
-Veja [deploy/README.md](deploy/README.md).
 
 ## Autenticação
 
@@ -112,18 +143,12 @@ Números de envio: formato internacional começando com 55, com 12 ou 13 dígito
 | `qrcodes/` | QR Codes de pareamento |
 | `src/media/` | Mídias recebidas |
 
-## Deploy (PM2)
+## Rodar em um servidor
 
-A instância de produção roda sempre a branch `main`: teste localmente, abra o PR, mescle e só então atualize o servidor.
+- **Docker:** o mesmo `docker-compose.local.yml`, atrás de um proxy reverso com HTTPS. Há também um exemplo com Caddy e rede própria em [deploy/README.md](deploy/README.md).
+- **PM2:** depois da instalação com Node, `pm2 start src/server.js --name whatsapp-new`. Ao atualizar: `git pull`, `npm ci`, `npm run build:web` e `pm2 restart whatsapp-new`.
 
-```bash
-git pull
-npm ci                          # só quando package-lock.json mudou
-npm run build:web               # front (painel e docs); não derruba as conexões
-pm2 restart whatsapp-new    # só quando o backend (src/) mudou
-```
-
-Reiniciar o processo reconecta as sessões a partir de `.wwebjs_auth/`. Alguma sessão pode pedir novo QR Code, então prefira fazer isso fora do horário de envio. Mudança só no front não precisa de restart.
+Reiniciar o processo reconecta as sessões salvas; alguma pode pedir novo QR Code.
 
 ### HTTPS (nginx)
 
@@ -135,7 +160,7 @@ server {
     client_max_body_size 60m;
 
     location / {
-        proxy_pass http://127.0.0.1:3080;
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -147,3 +172,7 @@ server {
 ```
 
 Depois: `certbot --nginx -d whatsappnew.exemplo.com --redirect`.
+
+## Licença
+
+[MIT](LICENSE): sem garantia de qualquer tipo. As dependências, como a whatsapp-web.js (Apache-2.0), seguem as próprias licenças.

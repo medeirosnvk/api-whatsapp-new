@@ -1,5 +1,7 @@
 # Deploy (Docker na VPS)
 
+Exemplo avançado, para um servidor com proxy Caddy em rede Docker própria. Para instalar do zero, siga o [README da raiz](../README.md), que usa `docker-compose.local.yml`. Ajuste caminhos e rede ao seu ambiente.
+
 Um container (Node 20 + Chromium + ffmpeg-static) na rede do proxy Caddy, sem porta publicada no host. O HTTPS fica no Caddy (`TLS=proxy`).
 
 | O quê | Onde |
