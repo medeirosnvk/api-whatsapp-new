@@ -4,8 +4,6 @@
 
 WhatsappNew é uma API HTTP para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e atender as conversas por um painel web.
 
-Produção: https://whatsappnew.whaticket.vps-uni5.net (painel em `/painel/`, documentação em `/docs/`).
-
 ## Requisitos
 
 - Node.js 20 ou superior

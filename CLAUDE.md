@@ -36,7 +36,7 @@ O microfone (mensagem de voz) só funciona em HTTPS ou localhost.
 
 ## Deploy
 
-- Produção: PM2 `whatsapp-new` (pasta `/home/deploy/desafio/whatsapp-new`), porta 3080, atrás do nginx em https://whatsappnew.whaticket.vps-uni5.net.
+- Produção: PM2 `whatsapp-new` (pasta `/home/deploy/desafio/whatsapp-new`), porta 3080, atrás do nginx em https://seu-dominio.
 - O servidor roda sempre a `main`: nunca fazer checkout de outra branch lá. Fluxo: branch, teste local, PR, merge, `git pull` no servidor.
 - Só front mudou: `npm run build:web`, sem restart. Backend mudou: `pm2 restart whatsapp-new --update-env` (reconecta as sessões; evite no horário de envio).
 - Na mesma máquina existe outra instância antiga (`api-whatsapp-desafio`, porta 3070): não mexer nela.
