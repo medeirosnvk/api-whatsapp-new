@@ -166,3 +166,9 @@
     @apply font-sans;
     }
 }
+/* Seletor de emojis: títulos de categoria como escritos (sem Maiúscula Em Cada Palavra) */
+.whatsappnew-emoji .epr-emoji-category-label {
+  text-transform: none;
+  font-family: var(--font-heading);
+  font-weight: 600;
+}

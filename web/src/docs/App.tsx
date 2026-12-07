@@ -124,10 +124,10 @@ export default function App() {
 
       <div className="mx-auto flex max-w-7xl gap-10 px-4">
         <aside className="hidden w-64 shrink-0 lg:block">
-          <div className="sticky top-14 h-[calc(100svh-3.5rem)] overflow-y-auto pt-10 pb-6 pr-3 pl-1">{nav()}</div>
+          <div className="sticky top-14 h-[calc(100svh-3.5rem)] overflow-y-auto pt-6 pb-6 pr-3 pl-1">{nav()}</div>
         </aside>
 
-        <main className="min-w-0 flex-1 py-10">
+        <main className="min-w-0 flex-1 pt-6 pb-10">
           <div className="mb-10 space-y-2">
             <h1 className="font-heading text-3xl leading-9 font-semibold tracking-tight">Documentação da API WhatsappNew</h1>
             <p className="text-muted-foreground">

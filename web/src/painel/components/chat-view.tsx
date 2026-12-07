@@ -10,6 +10,8 @@ import { AttachmentDialog } from "@/painel/components/attachment-dialog"
 import { contactLabel, formatDay, formatPhone, hiddenTypes, isSameDay, previewText, stanzaOf } from "@/painel/format"
 import { ChatAvatar } from "@/painel/components/chat-avatar"
 import { MessageBubble, QuotePreview } from "@/painel/components/message-bubble"
+import { ExpressionPicker } from "@/painel/components/expression-picker"
+import { rememberStickers } from "@/painel/stickers"
 
 interface Props {
   session: string
@@ -36,14 +38,16 @@ const attachOptions: { mode: MediaMode; label: string; accept: string; icon: typ
 ]
 
 interface ComposerProps {
+  session: string
   disabled: boolean
   replyTo: { message: ChatMessage; author: string } | null
   onCancelReply: () => void
   onSend: (text: string) => Promise<void>
   onAttach: (pending: Pending) => void
+  onSticker: (file: File) => void
 }
 
-function Composer({ disabled, replyTo, onCancelReply, onSend, onAttach }: ComposerProps) {
+function Composer({ session, disabled, replyTo, onCancelReply, onSend, onAttach, onSticker }: ComposerProps) {
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -62,6 +66,28 @@ function Composer({ disabled, replyTo, onCancelReply, onSend, onAttach }: Compos
     fileRef.current.multiple = mode !== "voice"
     fileRef.current.value = ""
     fileRef.current.click()
+  }
+
+  // Posição do cursor enquanto o seletor de emojis está aberto (o foco fica no seletor)
+  const caretRef = useRef<number | null>(null)
+
+  /** Insere o emoji onde estava o cursor. O seletor continua aberto para escolher vários, como no WhatsApp. */
+  const insertEmoji = (emoji: string) => {
+    const field = ref.current
+    const start = caretRef.current ?? field?.selectionStart ?? text.length
+    const end = caretRef.current ?? field?.selectionEnd ?? text.length
+    caretRef.current = start + emoji.length
+    setText((current) => current.slice(0, start) + emoji + current.slice(end))
+  }
+
+  /** Fechou o seletor: volta o foco para o campo, com o cursor depois do último emoji. */
+  const restoreFocus = () => {
+    const field = ref.current
+    const caret = caretRef.current
+    caretRef.current = null
+    if (!field) return
+    field.focus()
+    if (caret !== null) field.setSelectionRange(caret, caret)
   }
 
   const submit = async () => {
@@ -102,6 +128,14 @@ function Composer({ disabled, replyTo, onCancelReply, onSend, onAttach }: Compos
             const files = Array.from(event.target.files ?? [])
             if (files.length) onAttach({ files, mode: modeRef.current })
           }}
+        />
+        <ExpressionPicker
+          session={session}
+          disabled={disabled}
+          onEmoji={insertEmoji}
+          onClose={restoreFocus}
+          onSticker={onSticker}
+          onCreateSticker={() => pick("sticker", "image/*")}
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -166,6 +200,11 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
   const previousHeight = useRef<number | null>(null)
   const phone = formatPhone(chat.id)
   const visible = (messages ?? []).filter((message) => !hiddenTypes.has(message.type))
+
+  // Figurinhas que aparecem nas conversas viram as recentes do seletor
+  useEffect(() => {
+    if (messages) rememberStickers(session, messages)
+  }, [session, messages])
 
   // Ao abrir a conversa, vai para o fim e descarta a resposta pendente
   useEffect(() => {
@@ -364,6 +403,12 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
       </div>
 
       <Composer
+        session={session}
+        onSticker={(file) => {
+          onSendFiles([file], "sticker", "", replyTo?.id)
+            .then(() => setReplyTo(null))
+            .catch(() => undefined)
+        }}
         disabled={!sessionOpen}
         replyTo={replyTo ? { message: replyTo, author: authorOf(replyTo) } : null}
         onCancelReply={() => setReplyTo(null)}
