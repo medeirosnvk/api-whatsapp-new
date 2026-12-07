@@ -27,7 +27,13 @@ npm start              # ou: npm run dev (reinicia ao salvar)
 | `QR_TIMEOUT_MINUTES` | não | Prazo para ler o QR Code de uma sessão nova. Depois disso ela é descartada. Padrão: 5 |
 | `HOST_IP` | sim | Endereço público da API, usado na URL das mídias recebidas |
 | `NODE_ENV` | não | `production` liga o HTTPS |
-| `SSL_CERT_DIR` | com `production` | Pasta do certificado HTTPS (ex.: `/etc/letsencrypt/live/seu-dominio.com`) |
+| `SSL_CERT_DIR` | com `production` sem proxy | Pasta do certificado HTTPS (ex.: `/etc/letsencrypt/live/seu-dominio.com`) |
+| `TLS` | não | `proxy`: sobe em HTTP mesmo em `production`, com o HTTPS no proxy reverso |
+| `DATA_DIR` | não | Pasta do `clientData.json`. Padrão: raiz do projeto |
+
+## Deploy com Docker
+
+Veja [deploy/README.md](deploy/README.md).
 
 ## Autenticação
 

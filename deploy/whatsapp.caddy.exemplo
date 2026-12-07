@@ -1,0 +1,19 @@
+# Copiar para a pasta tenants.d do proxy, trocando o domínio. Recarregar só pelo script caddy-reload.sh.
+# Sem access log de propósito: o cabeçalho x-api-key seria gravado.
+whatsapp.seu-dominio.com {
+	import varredura
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+		X-Robots-Tag "noindex, nofollow"
+		Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), usb=()"
+	}
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy whatsapp-new:3000 {
+		flush_interval -1
+	}
+}

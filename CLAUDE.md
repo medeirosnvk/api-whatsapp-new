@@ -36,6 +36,8 @@ O microfone (mensagem de voz) só funciona em HTTPS ou localhost.
 
 ## Deploy
 
+- Docker (VPS com proxy reverso): `./deploy/deploy.sh`, detalhes em [deploy/README.md](deploy/README.md). Os itens abaixo são do servidor antigo (PM2).
+
 - Produção: PM2 `whatsapp-new` (pasta `/home/deploy/desafio/whatsapp-new`), porta 3080, atrás do nginx em https://seu-dominio.
 - O servidor roda sempre a `main`: nunca fazer checkout de outra branch lá. Fluxo: branch, teste local, PR, merge, `git pull` no servidor.
 - Só front mudou: `npm run build:web`, sem restart. Backend mudou: `pm2 restart whatsapp-new --update-env` (reconecta as sessões; evite no horário de envio).

@@ -1,0 +1,40 @@
+# Variáveis em $APP_ENV_FILE (nunca no repositório). Dados persistentes em $DATA_ROOT.
+name: whatsapp-new
+services:
+  api:
+    build:
+      context: ..
+    image: whatsapp-new:latest
+    container_name: whatsapp-new
+    hostname: whatsapp-new
+    restart: unless-stopped
+    init: true
+    env_file: ${APP_ENV_FILE:-/srv/affectio/whatsapp-new.env}
+    environment:
+      NODE_ENV: production
+      TLS: proxy
+      PORT: "3000"
+      DATA_DIR: /app/data
+      TZ: America/Sao_Paulo
+    volumes:
+      - ${DATA_ROOT:-/srv/affectio/whatsapp-new}/auth:/app/.wwebjs_auth
+      - ${DATA_ROOT:-/srv/affectio/whatsapp-new}/data:/app/data
+      - ${DATA_ROOT:-/srv/affectio/whatsapp-new}/qrcodes:/app/qrcodes
+      - ${DATA_ROOT:-/srv/affectio/whatsapp-new}/media:/app/src/media
+    networks: [affectio-edge]
+    mem_limit: 2g
+    cpus: 1.5
+    shm_size: 512m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/painel/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  affectio-edge:
+    external: true

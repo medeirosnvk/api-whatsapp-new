@@ -1,0 +1,13 @@
+.git
+**/node_modules
+web/dist
+.env
+**/.env*
+.wwebjs_auth
+.wwebjs_cache
+clientData.json*
+qrcodes
+src/qrcodes
+src/media
+**/*.log
+**/.DS_Store

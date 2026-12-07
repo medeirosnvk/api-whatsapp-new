@@ -134,7 +134,8 @@ const startServer = () => {
   app.use(fileRoutes);
   app.use(chatRoutes);
 
-  if (environment === "production") {
+  // TLS=proxy: o HTTPS fica no proxy reverso na frente da API
+  if (environment === "production" && process.env.TLS !== "proxy") {
     startHttpsServer();
   } else {
     startHttpServer();

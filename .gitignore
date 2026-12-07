@@ -81,3 +81,6 @@ qrcodes/
 src/qrcodes/
 src/media/
 clientData.json.tmp
+
+# alvo do deploy (fica só na máquina)
+deploy/.env.local

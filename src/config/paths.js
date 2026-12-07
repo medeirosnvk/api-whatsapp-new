@@ -8,7 +8,7 @@ module.exports = {
   /** Autenticação das sessões (LocalAuth do whatsapp-web.js). */
   AUTH_DIR: path.join(ROOT_DIR, ".wwebjs_auth"),
   /** Estado persistido das sessões. */
-  CLIENT_DATA_FILE: path.join(ROOT_DIR, "clientData.json"),
+  CLIENT_DATA_FILE: path.join(process.env.DATA_DIR || ROOT_DIR, "clientData.json"),
   /** Imagens de QR Code de pareamento das sessões. */
   QRCODES_DIR: path.join(ROOT_DIR, "qrcodes"),
   /** Mídias recebidas, servidas em /media. Fica em src/media para não perder os arquivos que já existem. */
