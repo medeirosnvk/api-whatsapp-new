@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { MessagesSquare, Search } from "lucide-react"
+import { Archive, MessagesSquare, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -10,7 +10,7 @@ import { formatListTime, formatPhone, previewText } from "@/painel/format"
 import { ChatAvatar } from "@/painel/components/chat-avatar"
 import { AckIcon } from "@/painel/components/message-bubble"
 
-type Filter = "all" | "unread" | "groups"
+type Filter = "all" | "unread" | "groups" | "archived"
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
@@ -27,12 +27,16 @@ export function ChatList({ session, chats, error, selectedId, onSelect, onRetry 
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
 
-  const unreadTotal = chats?.filter((chat) => chat.unreadCount > 0).length ?? 0
+  // Arquivadas ficam só na aba própria: não entram nas outras abas nem no contador de não lidas
+  const unreadTotal = chats?.filter((chat) => !chat.archived && chat.unreadCount > 0).length ?? 0
+  const archivedTotal = chats?.filter((chat) => chat.archived).length ?? 0
+  const archivedUnread = chats?.filter((chat) => chat.archived && chat.unreadCount > 0).length ?? 0
 
   const visible = useMemo(() => {
     const term = normalize(query.trim())
     const digits = query.replace(/\D/g, "")
     return (chats ?? []).filter((chat) => {
+      if ((filter === "archived") !== chat.archived) return false
       if (filter === "unread" && chat.unreadCount === 0) return false
       if (filter === "groups" && !chat.isGroup) return false
       if (!term) return true
@@ -55,6 +59,14 @@ export function ChatList({ session, chats, error, selectedId, onSelect, onRetry 
               {unreadTotal > 0 && <span className="ml-1 rounded-full bg-emerald-500 px-1.5 text-[10px] leading-4 text-white">{unreadTotal}</span>}
             </TabsTrigger>
             <TabsTrigger value="groups">Grupos</TabsTrigger>
+            <TabsTrigger value="archived" aria-label="Arquivadas" title="Arquivadas">
+              <Archive />
+              {archivedTotal > 0 && (
+                <span className={archivedUnread > 0 ? "ml-0.5 rounded-full bg-emerald-500 px-1.5 text-[10px] leading-4 text-white" : "ml-0.5 text-[10px]"}>
+                  {archivedUnread > 0 ? archivedUnread : archivedTotal}
+                </span>
+              )}
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -83,7 +95,7 @@ export function ChatList({ session, chats, error, selectedId, onSelect, onRetry 
         {!error && chats !== null && visible.length === 0 && (
           <div className="flex flex-col items-center gap-2 p-8 text-center text-sm text-muted-foreground">
             <MessagesSquare className="size-8 opacity-40" />
-            {query || filter !== "all" ? "Nenhuma conversa encontrada." : "Nenhuma conversa nesta conexão ainda."}
+            {filter === "archived" && !query ? "Nenhuma conversa arquivada." : query || filter !== "all" ? "Nenhuma conversa encontrada." : "Nenhuma conversa nesta conexão ainda."}
           </div>
         )}
 

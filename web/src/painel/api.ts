@@ -110,7 +110,7 @@ export function createApi(baseUrl: string, apiKey: string) {
     },
     deleteSession: (session: string) => json<{ success: boolean }>(`/instance/${enc(session)}`, { method: "DELETE" }),
     restoreSession: (session: string) => post<{ success: boolean }>(`/instance/restore/${enc(session)}`),
-    chats: (session: string) => json<Chat[]>(`/chats/${enc(session)}`),
+    chats: (session: string) => json<Chat[]>(`/chats/${enc(session)}?limit=300`),
     messages: (session: string, chatId: string, limit: number) =>
       json<ChatMessage[]>(`/chats/${enc(session)}/${enc(chatId)}/messages?limit=${limit}`),
     send: (session: string, chatId: string, text: string) => post<ChatMessage>(`/chats/${enc(session)}/${enc(chatId)}/messages`, { text }),
