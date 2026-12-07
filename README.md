@@ -1,6 +1,6 @@
 # api-whatsapp-new
 
-API HTTP da Cobrance para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e repassar as mensagens recebidas para um webhook.
+API HTTP da Cobrance para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e atender as conversas por um painel web.
 
 ## Requisitos
 
@@ -22,31 +22,33 @@ npm start              # ou: npm run dev (reinicia ao salvar)
 | `PORT` | sim | Porta do servidor |
 | `API_KEY` | sim | Chave exigida no header `x-api-key`. Sem ela todas as rotas respondem 503 |
 | `HOST_IP` | sim | Endereço público da API, usado na URL das mídias recebidas |
-| `WEBHOOK_URL` | não | Recebe (POST) as mensagens que chegam no WhatsApp. Sem ela, nada é repassado |
 | `NODE_ENV` | não | `production` liga o HTTPS |
 | `SSL_CERT_DIR` | não | Pasta do certificado HTTPS. Padrão: `/etc/letsencrypt/live/whatsapp.cobrance.online` |
 
 ## Autenticação
 
-Todas as rotas exigem o header `x-api-key: <API_KEY>`, exceto `/media`, que é público porque a URL das mídias vai no webhook.
+Todas as rotas exigem o header `x-api-key: <API_KEY>`. As páginas `/docs` e `/painel` abrem sem a chave e pedem a chave para chamar a API.
 
 ```bash
 curl -H "x-api-key: $API_KEY" https://seu-dominio:PORT/instance/getAllSessions
 ```
 
-## Documentação
+## Painel e documentação
 
-A documentação interativa fica em **`/docs`** (ex.: `http://localhost:3000/docs`). Ela lista todas as rotas com parâmetros,
+O front fica em `web/` (React + Vite + shadcn/ui) e tem duas páginas servidas pela própria API:
+
+- **`/painel`**: painel de atendimento. Entre com a API key, escolha a conexão e veja as conversas em tempo real, com mídias e resposta direta.
+- **`/docs`**: documentação interativa. Lista todas as rotas com parâmetros,
 exemplos de resposta e cURL, e permite testar cada rota informando a API key no topo da página.
 
-O código fica em `docs/` (React + Vite + shadcn/ui). Gere o build antes de iniciar a API:
+Gere o build antes de iniciar a API:
 
 ```bash
-npm run build:docs   # gera docs/dist, servido em /docs
-npm run dev:docs     # desenvolvimento da documentação com recarga
+npm run build:web   # gera web/dist, servido em /docs e /painel
+npm run dev:web     # desenvolvimento com recarga (abra /docs/ ou /painel/ e informe a URL da API)
 ```
 
-Ao criar ou alterar uma rota, atualize `docs/src/data/endpoints.ts`.
+Ao criar ou alterar uma rota, atualize `web/src/docs/data/endpoints.ts`.
 
 ## Rotas
 
@@ -73,7 +75,14 @@ Ao criar ou alterar uma rota, atualize `docs/src/data/endpoints.ts`.
 | POST | `/message/sendAudioBase64/:instanceName` | `{ number, mediaMessage: { base64, fileName, caption } }` |
 | POST | `/chat/whatsappNumbers/:sessionName` | `{ numbers: ["55..."] }`: verifica se o número tem WhatsApp |
 | GET | `/listAllFiles` | Lista as mídias recebidas |
-| GET | `/media/...` | Arquivos das mídias recebidas (público) |
+| GET | `/media/...` | Arquivos das mídias recebidas |
+| GET | `/events` | Eventos em tempo real (SSE) para o painel |
+| GET | `/chats/:sessionName` | Conversas da conexão |
+| GET | `/chats/:sessionName/:chatId/messages` | Mensagens da conversa (`?limit=`) |
+| POST | `/chats/:sessionName/:chatId/messages` | Responde na conversa `{ text }` |
+| POST | `/chats/:sessionName/:chatId/seen` | Marca como lida |
+| GET | `/chats/:sessionName/:chatId/avatar` | Foto de perfil |
+| GET | `/chats/:sessionName/messages/:messageId/media` | Mídia de uma mensagem |
 
 Números de envio: formato internacional começando com 55, com 12 ou 13 dígitos.
 
@@ -91,7 +100,7 @@ Números de envio: formato internacional começando com 55, com 12 ou 13 dígito
 ```bash
 git pull
 npm ci
-npm run build:docs
+npm run build:web
 pm2 restart api-whatsapp-new
 ```
 

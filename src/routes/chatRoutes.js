@@ -1,0 +1,162 @@
+/**
+ * Rotas do painel de atendimento: conversas, mensagens e eventos em tempo real.
+ */
+const express = require("express");
+const { getOpenSession } = require("../services/MessageServices/whatsappRecipient");
+const { chatEvents, serializeMessage } = require("../services/chatEvents");
+
+const chatRoutes = express.Router();
+
+const IGNORED_CHATS = new Set(["status@broadcast"]);
+const avatarCache = new Map(); // `${sessionName}:${id}` -> { url, expires }
+const AVATAR_TTL = 60 * 60 * 1000;
+
+const clampLimit = (value, fallback, max) => Math.min(Math.max(Number(value) || fallback, 1), max);
+
+/** Responde 409 para sessão ausente ou desconectada e 500 para o resto. */
+const handleError = (res, error) => {
+  const isSessionError = /Sessão .* (não encontrada|não está conectada)/.test(error.message);
+  console.error("Erro na rota de chats:", error.message);
+  res.status(isSessionError ? 409 : 500).json({ error: error.message });
+};
+
+const serializeChat = (chat) => ({
+  id: chat.id._serialized,
+  name: chat.name || chat.id.user,
+  isGroup: chat.isGroup,
+  unreadCount: chat.unreadCount,
+  timestamp: chat.timestamp || 0,
+  archived: chat.archived,
+  pinned: chat.pinned,
+  lastMessage: chat.lastMessage ? serializeMessage(chat.lastMessage) : null,
+});
+
+/** Eventos em tempo real (Server-Sent Events). Use fetch com o header x-api-key. */
+chatRoutes.get("/events", (req, res) => {
+  res.set({
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache, no-transform",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+  res.flushHeaders();
+  res.write("retry: 3000\n\n");
+
+  const send = (event) => res.write(`data: ${JSON.stringify(event)}\n\n`);
+  const heartbeat = setInterval(() => res.write(": ping\n\n"), 25000);
+
+  chatEvents.on("event", send);
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    chatEvents.off("event", send);
+  });
+});
+
+/** Conversas da sessão, das mais recentes para as mais antigas. */
+chatRoutes.get("/chats/:sessionName", async (req, res) => {
+  try {
+    const { client } = getOpenSession(req.params.sessionName);
+    const limit = clampLimit(req.query.limit, 100, 500);
+
+    const chats = (await client.getChats())
+      .filter((chat) => !IGNORED_CHATS.has(chat.id._serialized))
+      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+      .slice(0, limit)
+      .map(serializeChat);
+
+    res.json(chats);
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+/** Últimas mensagens da conversa, da mais antiga para a mais recente. */
+chatRoutes.get("/chats/:sessionName/:chatId/messages", async (req, res) => {
+  try {
+    const { client } = getOpenSession(req.params.sessionName);
+    const chat = await client.getChatById(req.params.chatId);
+    const messages = await chat.fetchMessages({ limit: clampLimit(req.query.limit, 50, 500) });
+
+    res.json(messages.map(serializeMessage));
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+/** Envia texto na conversa (atendimento humano pelo painel). */
+chatRoutes.post("/chats/:sessionName/:chatId/messages", async (req, res) => {
+  const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+
+  if (!text) {
+    return res.status(400).json({ error: "text é obrigatório" });
+  }
+
+  try {
+    const { client } = getOpenSession(req.params.sessionName);
+    const message = await client.sendMessage(req.params.chatId, text);
+    res.json(serializeMessage(message));
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+/** Marca a conversa como lida. */
+chatRoutes.post("/chats/:sessionName/:chatId/seen", async (req, res) => {
+  try {
+    const { client } = getOpenSession(req.params.sessionName);
+    const chat = await client.getChatById(req.params.chatId);
+    await chat.sendSeen();
+    res.json({ success: true });
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+/** URL da foto de perfil do contato ou grupo (null quando não há ou é privada). */
+chatRoutes.get("/chats/:sessionName/:chatId/avatar", async (req, res) => {
+  const { sessionName, chatId } = req.params;
+  const key = `${sessionName}:${chatId}`;
+  const cached = avatarCache.get(key);
+
+  if (cached && cached.expires > Date.now()) {
+    return res.json({ url: cached.url });
+  }
+
+  try {
+    const { client } = getOpenSession(sessionName);
+    const url = (await client.getProfilePicUrl(chatId).catch(() => null)) || null;
+    avatarCache.set(key, { url, expires: Date.now() + AVATAR_TTL });
+    res.json({ url });
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+/** Conteúdo da mídia de uma mensagem (imagem, áudio, documento). */
+chatRoutes.get("/chats/:sessionName/messages/:messageId/media", async (req, res) => {
+  try {
+    const { client } = getOpenSession(req.params.sessionName);
+    const message = await client.getMessageById(req.params.messageId);
+
+    if (!message || !message.hasMedia) {
+      return res.status(404).json({ error: "Mídia não encontrada" });
+    }
+
+    const media = await message.downloadMedia();
+
+    if (!media) {
+      return res.status(404).json({ error: "Mídia não está mais disponível no WhatsApp" });
+    }
+
+    res.set("Content-Type", media.mimetype);
+    res.set("Cache-Control", "private, max-age=86400");
+    if (media.filename) {
+      res.set("Content-Disposition", `inline; filename="${encodeURIComponent(media.filename)}"`);
+    }
+    res.send(Buffer.from(media.data, "base64"));
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+module.exports = chatRoutes;

@@ -2,20 +2,17 @@ require("dotenv").config();
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const { saveQRCodeImage } = require("./saveQRCodeImageService");
 const fs = require("fs");
-const axios = require("axios");
 const path = require("path");
 const { MEDIA_DIR } = require("../../config/paths");
 const saveClientDataService = require("../../services/InstanceServices/saveClientDataService");
 const sessionsManager = require("../../services/sessionsManager");
 const qrcode = require("qrcode-terminal");
 const utils = require("../utils");
+const { emit: emitChatEvent, serializeMessage } = require("../chatEvents");
 
 const sessionsInProgress = new Set();
 
-const port = process.env.PORT;
-const urlHostIP = process.env.HOST_IP;
-const urlWebhookMedia = `${urlHostIP}:${port}`;
-const urlWebhook = process.env.WEBHOOK_URL;
+const emitSessionState = (sessionName, state) => emitChatEvent({ type: "session", sessionName, state });
 
 const createSession = async (sessionName) => {
   const session = sessionsManager.getSession(sessionName);
@@ -104,6 +101,7 @@ const createSession = async (sessionName) => {
           connectionState: "open",
         });
 
+        emitSessionState(sessionName, "open");
         console.log(`Sessão ${sessionName} foi salva como 'open' no sessionsManager.`);
         console.log(`Sessão ${sessionName} está pronta!`);
       } catch (error) {
@@ -120,6 +118,7 @@ const createSession = async (sessionName) => {
         client.connectionState = "disconnected";
         sessionsManager.updateSession(sessionName, { connectionState: "disconnected" });
         saveClientDataService.addOrUpdateDataSession(client);
+        emitSessionState(sessionName, "disconnected");
 
         await client.logout();
       } catch (error) {
@@ -144,6 +143,7 @@ const createSession = async (sessionName) => {
       client.connectionState = "auth_failure";
       sessionsManager.updateSession(sessionName, { connectionState: "auth_failure" });
       saveClientDataService.addOrUpdateDataSession(client);
+      emitSessionState(sessionName, "auth_failure");
 
       if (data.includes("ban")) {
         console.error(`A sessão ${sessionName} foi banida.`);
@@ -154,76 +154,35 @@ const createSession = async (sessionName) => {
     client.on("connection-state-changed", async (state) => {
       console.log(`Estado da conexão mudou para ${sessionName}:`, state);
       sessionsManager.updateSession(sessionName, { connectionState: state });
+      emitSessionState(sessionName, state);
     });
 
+    // Painel de atendimento: mensagens recebidas e enviadas (pela API, pelo painel ou pelo celular)
+    client.on("message_create", (message) => {
+      if (message.from === "status@broadcast") return;
+      emitChatEvent({ type: "message", sessionName, message: serializeMessage(message) });
+    });
+
+    client.on("message_ack", (message, ack) => {
+      emitChatEvent({ type: "ack", sessionName, chatId: message.fromMe ? message.to : message.from, messageId: message.id._serialized, ack });
+    });
+
+    // Salva as mídias recebidas em MEDIA_DIR/<telefone> (listadas em /listAllFiles)
     client.on("message", async (message) => {
+      if (!message.hasMedia || client.connectionState !== "open") return;
+
       try {
-        let mediaName = "";
-        let mediaUrl = "";
-        let mediaBase64 = "";
+        const media = await message.downloadMedia();
+        if (!media) return;
 
-        if (client.connectionState !== "open") {
-          console.log(`Sessão ${sessionName} está desconectada. Ignorando mensagem.`);
-          return;
-        }
+        const mediaPath = path.join(MEDIA_DIR, utils.formatPhoneNumber(message.from));
+        fs.mkdirSync(mediaPath, { recursive: true });
 
-        console.log(`Sessão ${sessionName} recebeu a mensagem: ${message.body} de ${message.from} no horário ${new Date()}`);
-
-        const fromPhoneNumber = utils.formatPhoneNumber(message.from);
-        console.log(`Numero atual - ${message.from} e Numero formatado - ${fromPhoneNumber}`);
-
-        if (message.hasMedia) {
-          try {
-            // Fazer o download da mídia
-            const media = await message.downloadMedia();
-            const mediaPath = path.join(MEDIA_DIR, fromPhoneNumber);
-
-            // Garantir que o diretório existe
-            if (!fs.existsSync(mediaPath)) {
-              fs.mkdirSync(mediaPath, { recursive: true });
-            }
-
-            // Definir o nome e o caminho do arquivo
-            const fileName = `${new Date().getTime()}.${media.mimetype.split("/")[1]}`;
-            const filePath = path.join(mediaPath, fileName);
-
-            // Salvar o arquivo e verificar se foi salvo corretamente
-            fs.writeFileSync(filePath, media.data, "base64");
-
-            if (fs.existsSync(filePath)) {
-              console.log(`Arquivo recebido e salvo em: ${filePath}`);
-              mediaName = fileName;
-              mediaUrl = `${urlWebhookMedia}/media/${fromPhoneNumber}/${fileName}`;
-              mediaBase64 = media.data;
-            } else {
-              console.error(`O arquivo não foi salvo corretamente em ${filePath}`);
-            }
-          } catch (error) {
-            console.error(`Erro ao processar mídia para a sessão ${sessionName}:`, error);
-          }
-        }
-
-        // Repassar a mensagem para o webhook configurado em WEBHOOK_URL
-        if (!urlWebhook) {
-          console.warn(`WEBHOOK_URL não configurada. Mensagem não repassada (sessão ${sessionName}).`);
-        } else {
-          try {
-            await axios.post(urlWebhook, {
-              sessionName,
-              message: {
-                ...message,
-                body: mediaName || message.body,
-                mediaName,
-                mediaUrl,
-                mediaBase64,
-              },
-            });
-          } catch (error) {
-            console.error(`Erro ao enviar dados para o webhook para a sessão ${sessionName}:`, error);
-          }
-        }
+        const fileName = `${Date.now()}.${media.mimetype.split("/")[1].split(";")[0]}`;
+        fs.writeFileSync(path.join(mediaPath, fileName), media.data, "base64");
+        console.log(`Sessão ${sessionName}: mídia recebida salva em ${path.join(mediaPath, fileName)}`);
       } catch (error) {
-        console.error("Erro ao lidar com a mensagem:", error);
+        console.error(`Erro ao salvar mídia recebida na sessão ${sessionName}:`, error.message);
       }
     });
 

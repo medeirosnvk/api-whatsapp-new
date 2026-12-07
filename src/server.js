@@ -8,10 +8,11 @@ const fileRoutes = require("./routes/fileRoutes");
 const instanceRoutes = require("./routes/instanceRoutes");
 const messageRoutes = require("./routes/messageRoutes");
 const qrCodeRoutes = require("./routes/qrCodeRoutes");
+const chatRoutes = require("./routes/chatRoutes");
 const { restoreAllSessions } = require("./services/InstanceServices/restoreAllSessionsService");
 const clientDataStore = require("./services/InstanceServices/clientDataStore");
 const { apiKeyAuth } = require("./middlewares/apiKeyAuth");
-const { QRCODES_DIR, MEDIA_DIR, DOCS_DIST_DIR, ERROR_LOG_FILE } = require("./config/paths");
+const { QRCODES_DIR, MEDIA_DIR, WEB_DIST_DIR, ERROR_LOG_FILE } = require("./config/paths");
 
 const port = process.env.PORT;
 const environment = process.env.NODE_ENV;
@@ -112,23 +113,25 @@ const startServer = () => {
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
-  // Mídias recebidas ficam públicas: a URL vai no webhook e é baixada por quem o recebe.
-  app.use("/media", express.static(MEDIA_DIR));
-
-  // Documentação (build de docs/). Pública: não contém segredos, a API key é digitada na própria página.
-  if (fs.existsSync(DOCS_DIST_DIR)) {
-    app.use("/docs", express.static(DOCS_DIST_DIR));
+  // Front (build de web/): /docs e /painel. Público: só HTML/JS/CSS, a API key é digitada na própria página.
+  if (fs.existsSync(WEB_DIST_DIR)) {
+    app.get("/", (req, res) => res.redirect("/painel/"));
+    app.use(express.static(WEB_DIST_DIR));
   } else {
-    console.warn("Documentação não encontrada em docs/dist. Gere com: npm run build:docs");
+    console.warn("Front não encontrado em web/dist. Gere com: npm run build:web");
   }
 
   // Todas as rotas abaixo exigem o header x-api-key
   app.use(apiKeyAuth);
 
+  // Mídias recebidas, salvas por telefone
+  app.use("/media", express.static(MEDIA_DIR));
+
   app.use(instanceRoutes);
   app.use(qrCodeRoutes);
   app.use(messageRoutes);
   app.use(fileRoutes);
+  app.use(chatRoutes);
 
   if (environment === "production") {
     startHttpsServer();

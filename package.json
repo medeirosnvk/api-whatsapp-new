@@ -8,8 +8,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "lint": "eslint src",
-    "build:docs": "npm --prefix docs ci && npm --prefix docs run build",
-    "dev:docs": "npm --prefix docs run dev"
+    "build:web": "npm --prefix web ci && npm --prefix web run build",
+    "dev:web": "npm --prefix web run dev"
   },
   "license": "UNLICENSED",
   "dependencies": {
