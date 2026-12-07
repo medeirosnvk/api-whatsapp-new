@@ -143,7 +143,9 @@ function StickerTab({ session, onSticker, onCreate }: { session: string; onStick
         ))}
       </div>
       {list.length === 0 && (
-        <p className="px-1 pt-4 text-sm text-muted-foreground">As figurinhas que passarem pelas conversas aparecem aqui. Use Criar para transformar uma imagem em figurinha.</p>
+        <p className="px-1 pt-4 text-sm text-muted-foreground">
+          As figurinhas que passarem pelas conversas aparecem aqui. Use Criar para transformar uma imagem em figurinha.
+        </p>
       )}
     </div>
   )
@@ -170,7 +172,14 @@ export function ExpressionPicker({ session, disabled, onEmoji, onSticker, onCrea
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" disabled={disabled} aria-label="Emojis e figurinhas">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-9 shrink-0 [&_svg:not([class*='size-'])]:size-5"
+          disabled={disabled}
+          aria-label="Emojis e figurinhas"
+        >
           <Smile />
         </Button>
       </PopoverTrigger>
@@ -181,7 +190,9 @@ export function ExpressionPicker({ session, disabled, onEmoji, onSticker, onCrea
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           onClose()
-        }} className="w-[min(380px,calc(100vw-1.5rem))] overflow-hidden p-0">
+        }}
+        className="w-[min(380px,calc(100vw-1.5rem))] overflow-hidden p-0"
+      >
         <Suspense
           fallback={
             <div className="flex h-[360px] items-center justify-center">
@@ -222,7 +233,10 @@ export function ExpressionPicker({ session, disabled, onEmoji, onSticker, onCrea
                 aria-label={label}
                 title={label}
                 onClick={() => setTab(id)}
-                className={cn("flex h-8 w-14 items-center justify-center rounded-full transition-colors", tab === id ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
+                className={cn(
+                  "flex h-8 w-14 items-center justify-center rounded-full transition-colors",
+                  tab === id ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
               >
                 <Icon className="size-4" />
               </button>
