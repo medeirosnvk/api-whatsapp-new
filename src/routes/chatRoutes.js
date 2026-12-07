@@ -28,11 +28,13 @@ const handleError = (res, error) => {
 /* global window -- o corpo de listChats roda dentro do navegador do WhatsApp Web */
 const listChats = (client, limit) =>
   client.pupPage.evaluate((max) => {
-    const { Chat } = window.require("WAWebCollections");
+    const { Chat, Msg } = window.require("WAWebCollections");
     const MEDIA = ["image", "video", "audio", "ptt", "document", "sticker"];
 
+    // Última mensagem: a carregada na conversa ou, se ainda não carregou, a da chave guardada na conversa
     const lastOf = (chat) => {
-      const msg = chat.msgs?.last?.();
+      const key = chat.lastReceivedKey?._serialized ?? chat.lastReceivedKey?.$1;
+      const msg = chat.msgs?.last?.() ?? (key ? Msg.get(key) : null);
       if (!msg?.id) return null;
       return {
         id: msg.id._serialized,
@@ -56,7 +58,7 @@ const listChats = (client, limit) =>
       .map((chat) => ({
         id: chat.id._serialized,
         name: chat.formattedTitle || chat.name || chat.contact?.pushname || chat.id.user,
-        isGroup: Boolean(chat.isGroup),
+        isGroup: chat.id.server === "g.us" || Boolean(chat.isGroup),
         unreadCount: Math.max(chat.unreadCount ?? 0, 0),
         timestamp: chat.t ?? 0,
         archived: Boolean(chat.archive),
