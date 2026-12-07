@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { KeyRound, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
+import { BrandMark } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -35,10 +36,9 @@ export function Login({ baseUrl, onBaseUrlChange, onLogin }: Props) {
     <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <KeyRound className="size-5" />
-          </div>
-          <CardTitle>Painel de atendimento</CardTitle>
+          <BrandMark className="mb-3 size-14" title="WhatsappNew" />
+          <p className="font-heading text-3xl font-bold tracking-[-0.03em]">WhatsappNew</p>
+          <CardTitle className="mt-4 font-heading text-base">Entrar no atendimento</CardTitle>
           <CardDescription>Entre com a API key para ver as conexões e responder as conversas.</CardDescription>
         </CardHeader>
         <CardContent>

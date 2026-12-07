@@ -41,12 +41,12 @@ export function QuotePreview({ author, text, fromMe, onClick, className }: { aut
       onClick={onClick}
       className={cn(
         "block w-full min-w-0 rounded-md border-l-4 bg-black/5 px-2 py-1 text-left text-xs dark:bg-white/10",
-        fromMe ? "border-emerald-500" : "border-sky-500",
+        fromMe ? "border-brand" : "border-sky-500",
         onClick && "cursor-pointer hover:bg-black/10 dark:hover:bg-white/15",
         className
       )}
     >
-      <span className={cn("block font-medium", fromMe ? "text-emerald-700 dark:text-emerald-400" : "text-sky-700 dark:text-sky-400")}>{author}</span>
+      <span className={cn("block font-medium", fromMe ? "text-brand-ink" : "text-sky-700 dark:text-sky-400")}>{author}</span>
       <span className="line-clamp-2 break-words whitespace-pre-wrap text-muted-foreground">{text || "Mensagem"}</span>
     </Tag>
   )
@@ -93,11 +93,11 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
       <div
         className={cn(
           "relative max-w-[85%] rounded-xl px-3 py-2 text-sm transition-shadow sm:max-w-[70%]",
-          highlighted && "ring-2 ring-amber-400 ring-offset-2 ring-offset-background",
+          highlighted && "ring-2 ring-spark ring-offset-2 ring-offset-background",
           message.type === "sticker"
             ? "px-0 py-0"
             : message.fromMe
-              ? "rounded-tr-sm bg-emerald-100 text-emerald-950 shadow-xs dark:bg-emerald-900/50 dark:text-emerald-50"
+              ? "rounded-tr-sm bg-brand-soft text-foreground shadow-xs"
               : "rounded-tl-sm border bg-card shadow-xs"
         )}
       >

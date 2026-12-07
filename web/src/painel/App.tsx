@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { BookOpen, LogOut, MessagesSquare, Moon, Sun } from "lucide-react"
+import { BookOpen, LogOut, Moon, Sun } from "lucide-react"
+import { BrandMark, Wordmark } from "@/components/brand"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/sonner"
@@ -277,12 +278,7 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
   return (
     <div className="flex h-svh flex-col bg-background">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-        <div className="flex items-center gap-2 font-heading font-semibold tracking-tight">
-          <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <MessagesSquare className="size-4" />
-          </span>
-          <span className="hidden sm:inline">Atendimento</span>
-        </div>
+        <Wordmark area="Atendimento" />
 
         <Tooltip>
           <TooltipTrigger asChild>
@@ -388,7 +384,7 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-3 bg-muted/40 p-6 text-center text-muted-foreground">
-              <MessagesSquare className="size-12 opacity-30" />
+              <BrandMark className="size-14 opacity-40 grayscale" />
               <p className="text-sm">Escolha uma conversa para ver as mensagens e responder.</p>
             </div>
           )}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { Wordmark } from "@/components/brand"
 import { KeyRound, Link2, Menu, Moon, Sun } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -87,10 +88,8 @@ export default function App() {
             </SheetContent>
           </Sheet>
 
-          <a href="#inicio" className="flex items-center gap-2 font-heading font-semibold tracking-tight">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-xs text-primary-foreground">W</span>
-            <span className="hidden sm:inline">API WhatsApp</span>
-            <span className="text-muted-foreground">Docs</span>
+          <a href="#inicio" aria-label="WhatsappNew, documentação">
+            <Wordmark area="Documentação" />
           </a>
 
           <div className="ml-auto flex items-center gap-2">
@@ -130,7 +129,7 @@ export default function App() {
 
         <main className="min-w-0 flex-1 py-10">
           <div className="mb-10 space-y-2">
-            <h1 className="font-heading text-3xl font-semibold tracking-tight">Documentação da API WhatsApp</h1>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">Documentação da API WhatsappNew</h1>
             <p className="text-muted-foreground">
               {allEndpoints.length} rotas. Informe a URL base e a API key no topo para montar os exemplos e testar as rotas daqui.
             </p>
