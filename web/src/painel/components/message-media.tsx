@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Download, FileText, Loader2, Play, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { useApi } from "@/painel/context"
 import type { ChatMessage } from "@/painel/api"
 import { VoicePlayer } from "@/painel/components/voice-player"
@@ -53,7 +54,12 @@ export function useVisible<T extends Element>() {
 
 function ImageMedia({ session, message }: { session: string; message: ChatMessage }) {
   const { ref, visible } = useVisible<HTMLDivElement>()
-  return <div ref={ref}>{visible ? <LoadedImage session={session} message={message} /> : <div className="h-48 w-64 rounded-md bg-muted" />}</div>
+  const sticker = message.type === "sticker"
+  return (
+    <div ref={ref}>
+      {visible ? <LoadedImage session={session} message={message} /> : <div className={sticker ? "size-32" : "aspect-[4/3] w-full rounded-lg bg-muted"} />}
+    </div>
+  )
 }
 
 function LoadedImage({ session, message }: { session: string; message: ChatMessage }) {
@@ -78,7 +84,7 @@ function LoadedImage({ session, message }: { session: string; message: ChatMessa
           src={state.url}
           alt={message.filename ?? "Imagem"}
           onError={() => setBroken(true)}
-          className={sticker ? "size-32 object-contain" : "max-h-72 max-w-full rounded-md object-cover sm:max-w-xs"}
+          className={sticker ? "size-32 object-contain" : "max-h-96 w-full rounded-lg object-cover"}
         />
       </a>
     )
@@ -87,7 +93,7 @@ function LoadedImage({ session, message }: { session: string; message: ChatMessa
   if (state.status === "error") return <MediaError message={state.message} onRetry={load} />
 
   return (
-    <div className="flex h-48 w-64 items-center justify-center rounded-md bg-muted">
+    <div className={cn("flex items-center justify-center bg-muted", sticker ? "size-32 rounded-md" : "aspect-[4/3] w-full rounded-lg")}>
       <Loader2 className="size-5 animate-spin text-muted-foreground" />
     </div>
   )
@@ -112,7 +118,7 @@ function OnDemandMedia({ session, message }: { session: string; message: ChatMes
 
   if (state.status === "ready") {
     if (isAudio) return <audio src={state.url} controls autoPlay className="h-10 w-64 max-w-full" />
-    if (isVideo) return <video src={state.url} controls autoPlay className="max-h-72 max-w-full rounded-md sm:max-w-xs" />
+    if (isVideo) return <video src={state.url} controls autoPlay className="max-h-96 w-full rounded-lg" />
     return (
       <a href={state.url} download={message.filename ?? "arquivo"} className="flex items-center gap-2 rounded-md bg-muted/60 p-2 text-sm hover:bg-muted">
         <FileText className="size-5 shrink-0 text-muted-foreground" />
