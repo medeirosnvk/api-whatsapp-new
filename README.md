@@ -34,6 +34,20 @@ Todas as rotas exigem o header `x-api-key: <API_KEY>`, exceto `/media`, que é p
 curl -H "x-api-key: $API_KEY" https://seu-dominio:PORT/instance/getAllSessions
 ```
 
+## Documentação
+
+A documentação interativa fica em **`/docs`** (ex.: `http://localhost:3000/docs`). Ela lista todas as rotas com parâmetros,
+exemplos de resposta e cURL, e permite testar cada rota informando a API key no topo da página.
+
+O código fica em `docs/` (React + Vite + shadcn/ui). Gere o build antes de iniciar a API:
+
+```bash
+npm run build:docs   # gera docs/dist, servido em /docs
+npm run dev:docs     # desenvolvimento da documentação com recarga
+```
+
+Ao criar ou alterar uma rota, atualize `docs/src/data/endpoints.ts`.
+
 ## Rotas
 
 | Método | Rota | Descrição |
@@ -78,6 +92,7 @@ Números de envio: formato internacional começando com 55, com 12 ou 13 dígito
 ```bash
 git pull
 npm ci
+npm run build:docs
 pm2 restart api-whatsapp-new
 ```
 
