@@ -4,6 +4,7 @@ const { saveQRCodeImage } = require("./saveQRCodeImageService");
 const fs = require("fs");
 const axios = require("axios");
 const path = require("path");
+const { MEDIA_DIR } = require("../../config/paths");
 const saveClientDataService = require("../../services/InstanceServices/saveClientDataService");
 const sessionsManager = require("../../services/sessionsManager");
 const qrcode = require("qrcode-terminal");
@@ -175,7 +176,7 @@ const createSession = async (sessionName) => {
           try {
             // Fazer o download da mídia
             const media = await message.downloadMedia();
-            const mediaPath = path.join(__dirname, "../../media", fromPhoneNumber);
+            const mediaPath = path.join(MEDIA_DIR, fromPhoneNumber);
 
             // Garantir que o diretório existe
             if (!fs.existsSync(mediaPath)) {

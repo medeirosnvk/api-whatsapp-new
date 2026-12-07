@@ -1,6 +1,5 @@
 const express = require("express");
 const fs = require("fs");
-const path = require("path");
 
 const { createSession } = require("../services/InstanceServices/createSessionService");
 const { disconnectSession } = require("../services/InstanceServices/disconnectSessionService");
@@ -10,11 +9,11 @@ const { restoreSession } = require("../services/InstanceServices/restoreSessionS
 const { deleteSession } = require("../services/InstanceServices/deleteSessionService");
 const { deleteUnusedSessions } = require("../services/InstanceServices/deleteUnusedSessionsService");
 const sessionsManager = require("../services/sessionsManager");
+const clientDataStore = require("../services/InstanceServices/clientDataStore");
+const { AUTH_DIR: authDir } = require("../config/paths");
 
 const instanceRoutes = express.Router();
 
-const authDir = path.join(__dirname, "../../.wwebjs_auth");
-const clientDataDir = path.join(__dirname, "../../clientData.json");
 
 instanceRoutes.post("/instance/create", async (req, res) => {
   const { instanceName } = req.body;
@@ -139,10 +138,9 @@ instanceRoutes.get("/instance/listFolders", async (req, res) => {
 
 instanceRoutes.get("/instance/fetchInstances", async (req, res) => {
   // Verificar se o arquivo clientData.json existe
-  if (fs.existsSync(clientDataDir)) {
+  if (clientDataStore.exists()) {
     try {
-      // Leitura do arquivo clientData.json
-      const clientData = JSON.parse(fs.readFileSync(clientDataDir, "utf8"));
+      const clientData = clientDataStore.load();
 
       // Extrair informações para cada instância com connectionState: 'open'
       const instances = Object.keys(clientData)
@@ -162,17 +160,16 @@ instanceRoutes.get("/instance/fetchInstances", async (req, res) => {
       res.status(500).json({ error: "Erro interno do servidor" });
     }
   } else {
-    console.log("Arquivo clientData.json não encontrado em:", clientDataDir);
+    console.log("Arquivo clientData.json não encontrado em:", clientDataStore.CLIENT_DATA_FILE);
     res.status(404).json([]); // Se o arquivo não existe, retornar um array vazio
   }
 });
 
 instanceRoutes.get("/instance/fetchAllInstances", async (req, res) => {
   // Verificar se o arquivo clientData.json existe
-  if (fs.existsSync(clientDataDir)) {
+  if (clientDataStore.exists()) {
     try {
-      // Leitura do arquivo clientData.json
-      const clientData = JSON.parse(fs.readFileSync(clientDataDir, "utf8"));
+      const clientData = clientDataStore.load();
 
       // Extrair informações para cada instância com connectionState: 'open'
       const instances = Object.keys(clientData).map((key) => ({
@@ -194,7 +191,7 @@ instanceRoutes.get("/instance/fetchAllInstances", async (req, res) => {
       res.status(500).json({ error: "Erro interno do servidor" });
     }
   } else {
-    console.log("Arquivo clientData.json não encontrado em:", clientDataDir);
+    console.log("Arquivo clientData.json não encontrado em:", clientDataStore.CLIENT_DATA_FILE);
     res.status(404).json([]); // Se o arquivo não existe, retornar um array vazio
   }
 });

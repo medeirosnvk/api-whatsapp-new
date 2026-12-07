@@ -7,14 +7,20 @@ const { CLIENT_DATA_FILE } = require("../../config/paths");
 
 const exists = () => fs.existsSync(CLIENT_DATA_FILE);
 
-/** Lê o arquivo. Devolve {} se ele não existir ou estiver inválido. */
-const load = () => {
+/**
+ * Lê o arquivo. Devolve {} se ele não existir.
+ * Se estiver inválido, devolve {} ou, com strict, lança o erro (para não apagar dados com base num arquivo corrompido).
+ */
+const load = ({ strict = false } = {}) => {
   try {
     if (exists()) {
       return JSON.parse(fs.readFileSync(CLIENT_DATA_FILE, "utf-8"));
     }
   } catch (error) {
     console.error("Erro ao ler o arquivo clientData.json:", error);
+    if (strict) {
+      throw error;
+    }
   }
   return {};
 };
@@ -27,7 +33,7 @@ const save = (clientData) => {
 
 /** Lê, aplica a alteração e grava. A função recebe o objeto e pode alterá-lo no lugar. */
 const update = (mutate) => {
-  const clientData = load();
+  const clientData = load({ strict: true });
   mutate(clientData);
   save(clientData);
   return clientData;

@@ -75,3 +75,9 @@ typings/
 .wwebjs_cache/
 
 clientData.json
+
+# Dados gerados em execucao
+qrcodes/
+src/qrcodes/
+src/media/
+clientData.json.tmp

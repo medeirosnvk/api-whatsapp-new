@@ -1,11 +1,12 @@
 const fs = require("fs");
 const path = require("path");
+const { AUTH_DIR } = require("../../config/paths");
 
 const { createSession } = require("./createSessionService");
 
 const restoreSession = async (sessionName) => {
   const sessionFolder = `session-${sessionName}`;
-  const sessionPath = path.join(__dirname, "../../../.wwebjs_auth", sessionFolder);
+  const sessionPath = path.join(AUTH_DIR, sessionFolder);
 
   if (fs.existsSync(sessionPath)) {
     try {
