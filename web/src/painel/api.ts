@@ -101,6 +101,10 @@ export function createApi(baseUrl: string, apiKey: string) {
       } catch {
         // resposta em texto simples
       }
+      // Página de erro em HTML (proxy, limite de tamanho): mostra uma frase, não o HTML
+      if (/^\s*</.test(message)) {
+        message = response.status === 413 ? "Arquivo grande demais para enviar." : `Erro ${response.status} na API.`
+      }
       throw new ApiError(response.status, response.status === 401 ? "API key inválida." : message)
     }
 
