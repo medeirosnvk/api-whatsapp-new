@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { CodeBlock } from "@/docs/components/code-block"
 import { StatusBadge } from "@/docs/components/method-badge"
-import { QrConnect } from "@/docs/components/qr-connect"
+import { QrConnect } from "@/components/qr-connect"
 import type { Settings } from "@/hooks/use-settings"
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {

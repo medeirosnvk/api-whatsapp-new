@@ -14,6 +14,7 @@ import { ChatList } from "@/painel/components/chat-list"
 import { ChatView } from "@/painel/components/chat-view"
 import { Login } from "@/painel/components/login"
 import { SessionPicker, StateDot, stateLabels } from "@/painel/components/session-picker"
+import { ConnectionActions, NewConnectionDialog } from "@/painel/components/connection-actions"
 
 const PAGE = 50
 
@@ -27,6 +28,8 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
   const [messagesError, setMessagesError] = useState<string | null>(null)
   const [limit, setLimit] = useState(PAGE)
   const [loadingMore, setLoadingMore] = useState(false)
+  // Diálogo de conexão: nova (sem nome) ou QR Code de uma conexão que aguarda leitura
+  const [connectDialog, setConnectDialog] = useState<{ existing?: string } | null>(null)
 
   const selectedRef = useRef(selectedId)
   selectedRef.current = selectedId
@@ -48,7 +51,12 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
   // Conexões: carrega e atualiza a cada 15 s (estado também chega pelos eventos)
   const loadSessions = useCallback(async () => {
     try {
-      const list = await api.sessions()
+      // Conexões carregadas + as registradas que não estão carregadas (para poder reconectar ou excluir)
+      const [loaded, saved] = await Promise.all([api.sessions(), api.savedSessions().catch(() => [])])
+      const extra: Session[] = saved
+        .filter((item) => !loaded.some((session) => session.sessionName === item.sessionName))
+        .map((item) => ({ sessionName: item.sessionName, connectionState: item.connectionState || "disconnected", info: item.wid ? { wid: { user: item.wid.user ?? "" } } : null }))
+      const list = [...loaded, ...extra].sort((a, b) => a.sessionName.localeCompare(b.sessionName))
       setSessions(list)
       setSession((current) => (current && list.some((item) => item.sessionName === current) ? current : (list.find((item) => item.connectionState === "open") ?? list[0])?.sessionName ?? null))
     } catch (error) {
@@ -89,7 +97,7 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
     setSelectedId(null)
     if (!session || !sessionState) return // ainda carregando as conexões
     if (sessionState === "open") loadChats()
-    else setChatsError(`Conexão ${stateLabels[sessionState]?.toLowerCase() ?? sessionState}. Reconecte a sessão para ver as conversas.`)
+    else setChatsError(sessionState === "connecting" ? "connecting" : "disconnected")
   }, [session, sessionState, loadChats])
 
   // Mensagens da conversa aberta
@@ -194,6 +202,10 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
 
   const onEvent = (event: ServerEvent) => {
     if (event.type === "session") {
+      if (event.state === "removed" || event.state === "expired") {
+        removeFromList(event.sessionName)
+        return
+      }
       setSessions((list) => list.map((item) => (item.sessionName === event.sessionName ? { ...item, connectionState: event.state } : item)))
       if (event.state === "open") loadSessions()
       return
@@ -239,6 +251,20 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
 
   const live = useEvents(api.baseUrl, api.apiKey, onEvent)
 
+  /** Tira a conexão da lista e escolhe outra, se era a atual. */
+  function removeFromList(name: string) {
+    setSessions((list) => {
+      const next = list.filter((item) => item.sessionName !== name)
+      setSession((current) => (current === name ? (next.find((item) => item.connectionState === "open") ?? next[0])?.sessionName ?? null : current))
+      return next
+    })
+  }
+
+  const onConnected = (name: string) => {
+    toast.success(`Conexão ${name} conectada.`)
+    loadSessions().then(() => setSession(name))
+  }
+
   useEffect(() => {
     const reset = () => !document.hidden && (document.title = "Painel de atendimento - WhatsApp")
     document.addEventListener("visibilitychange", reset)
@@ -282,10 +308,28 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
         </div>
       </header>
 
+      <NewConnectionDialog
+        key={connectDialog?.existing ?? "nova"}
+        api={api}
+        open={connectDialog !== null}
+        existingSession={connectDialog?.existing}
+        onOpenChange={(open) => {
+          if (open) return
+          setConnectDialog(null)
+          loadSessions()
+        }}
+        onConnected={onConnected}
+      />
+
       <div className="flex min-h-0 flex-1">
         <aside className={cn("flex w-full min-w-0 flex-col border-r md:w-80 lg:w-96", selectedChat && "hidden md:flex")}>
           <div className="space-y-2 border-b p-3">
-            <SessionPicker sessions={sessions} value={session} onChange={setSession} />
+            <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1">
+                <SessionPicker sessions={sessions} value={session} onChange={setSession} />
+              </div>
+              <ConnectionActions api={api} session={current} onNew={() => setConnectDialog({})} onRemoved={removeFromList} />
+            </div>
             {current && (
               <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
                 <StateDot state={current.connectionState} />
@@ -294,10 +338,23 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
               </p>
             )}
           </div>
-          {session ? (
+          {session && chatsError === "connecting" ? (
+            <div className="flex flex-col items-center gap-3 p-8 text-center text-sm text-muted-foreground">
+              <p>Esta conexão está aguardando a leitura do QR Code.</p>
+              <Button onClick={() => setConnectDialog({ existing: session })}>Ver QR Code</Button>
+            </div>
+          ) : session && chatsError === "disconnected" ? (
+            <div className="flex flex-col items-center gap-2 p-8 text-center text-sm text-muted-foreground">
+              <p>Conexão {stateLabels[sessionState ?? ""]?.toLowerCase() ?? sessionState}.</p>
+              <p>Use o menu ⋮ para reconectar ou excluir.</p>
+            </div>
+          ) : session ? (
             <ChatList session={session} chats={chats} error={chatsError} selectedId={selectedId} onSelect={selectChat} />
           ) : (
-            <p className="p-6 text-center text-sm text-muted-foreground">Nenhuma conexão criada. Crie uma em POST /instance/create.</p>
+            <div className="flex flex-col items-center gap-3 p-8 text-center text-sm text-muted-foreground">
+              <p>Nenhuma conexão ainda. Conecte um número de WhatsApp para começar a atender.</p>
+              <Button onClick={() => setConnectDialog({})}>Criar conexão</Button>
+            </div>
           )}
         </aside>
 

@@ -102,8 +102,9 @@ const createSession = async (sessionName) => {
     sessionsManager.addSession(sessionName, client, { connectionState: "connecting", qr: null, qrExpiresAt });
 
     const qrTimeout = setTimeout(() => {
-      if (client.connectionState !== "open") discardPendingSession(sessionName, client);
+      if (client.connectionState !== "open" && client.connectionState !== "removed") discardPendingSession(sessionName, client);
     }, QR_TIMEOUT_MS);
+    client.qrTimeout = qrTimeout;
 
     // O WhatsApp troca o QR Code a cada ~20 s: salva e avisa o front a cada troca
     client.on("qr", (qr) => {
@@ -151,6 +152,9 @@ const createSession = async (sessionName) => {
     });
 
     client.on("disconnected", async () => {
+      // Exclusão pelo painel/API: a limpeza já foi feita, não regrava o registro
+      if (client.connectionState === "removed" || client.connectionState === "expired") return;
+
       try {
         clearTimeout(qrTimeout);
         console.error(`Sessão ${sessionName} foi desconectada.`);

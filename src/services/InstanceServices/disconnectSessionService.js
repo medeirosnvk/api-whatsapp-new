@@ -1,43 +1,55 @@
 const sessionsManager = require("../sessionsManager");
 const clientDataStore = require("./clientDataStore");
 const { removeSessionAuth } = require("./sessionAuthFiles");
+const { deleteQRCodeImage } = require("./saveQRCodeImageService");
+const { emit: emitChatEvent } = require("../chatEvents");
 
-/** Faz logout, apaga a autenticação, encerra o client e remove a sessão da memória e do clientData.json. */
+const LOGOUT_TIMEOUT_MS = 15000;
+
+const withTimeout = (promise, ms) =>
+  Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`tempo esgotado (${ms / 1000} s)`)), ms))]);
+
+/**
+ * Exclui a conexão em qualquer estado (conectada, aguardando QR Code ou desconectada):
+ * faz logout no WhatsApp quando possível, fecha o navegador e apaga autenticação,
+ * QR Code e registro no clientData.json. Devolve false se a sessão não existia.
+ */
 const disconnectSession = async (sessionName) => {
   const session = sessionsManager.getSession(sessionName);
+  const client = session?.client;
+  const known = clientDataStore.exists() && Boolean(clientDataStore.get(sessionName));
 
-  if (!session || !session.client) {
-    console.log(`Sessão ${sessionName} não encontrada.`);
-    return;
-  }
+  if (client) {
+    // Evita que o prazo do QR Code tente descartar a sessão depois
+    clearTimeout(client.qrTimeout);
+    client.connectionState = "removed";
+    sessionsManager.removeSession(sessionName);
 
-  if (session.client.info) {
-    console.log(`Cliente ${sessionName} está ativo e pronto para logout.`);
-  } else {
-    console.log(`Cliente ${sessionName} não está inicializado ou já foi destruído.`);
-  }
-
-  try {
-    try {
-      await session.client.logout();
-      console.log(`Logout da sessão ${sessionName} realizado com sucesso.`);
-    } catch (logoutError) {
-      // Se o logout falhar, segue com a limpeza
-      console.error(`Erro ao realizar logout da sessão ${sessionName}. Prosseguindo com a limpeza...`, logoutError);
+    if (client.info) {
+      try {
+        await withTimeout(client.logout(), LOGOUT_TIMEOUT_MS);
+        console.log(`Logout da sessão ${sessionName} realizado com sucesso.`);
+      } catch (error) {
+        console.error(`Erro no logout da sessão ${sessionName}. Prosseguindo com a limpeza...`, error.message);
+      }
     }
 
-    removeSessionAuth(sessionName);
-
-    await session.client.destroy();
-    sessionsManager.removeSession(sessionName);
-    console.log(`Sessão ${sessionName} removida da memória com sucesso.`);
-
-    clientDataStore.remove(sessionName);
-    console.log(`Sessão ${sessionName} removida do clientData.json.`);
-  } catch (error) {
-    console.error(`Erro ao desconectar a sessão ${sessionName}:`, error);
-    throw error;
+    await withTimeout(client.destroy(), LOGOUT_TIMEOUT_MS).catch((error) =>
+      console.error(`Erro ao fechar o navegador da sessão ${sessionName}:`, error.message)
+    );
   }
+
+  const hadAuth = removeSessionAuth(sessionName);
+  deleteQRCodeImage(sessionName);
+  if (known) clientDataStore.remove(sessionName);
+
+  const existed = Boolean(client) || known || hadAuth;
+  if (existed) {
+    console.log(`Sessão ${sessionName} excluída.`);
+    emitChatEvent({ type: "session", sessionName, state: "removed" });
+  }
+
+  return existed;
 };
 
 module.exports = { disconnectSession };
