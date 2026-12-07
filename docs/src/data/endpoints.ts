@@ -376,27 +376,6 @@ export const groups: EndpointGroup[] = [
           { status: 500, description: "Sessão desconectada ou número inválido.", body: [{ exists: false }] },
         ],
       },
-      {
-        id: "new-voice",
-        method: "POST",
-        path: "/acordo/newVoice/sendMessage",
-        title: "Enviar acordo (New Voice)",
-        description:
-          "Registra o acordo na API Cobrance e envia ao cliente o texto com boleto e PIX, seguido da imagem do QR Code. Usa a primeira sessão conectada.",
-        auth: true,
-        params: [
-          { name: "iddevedor", in: "query", type: "number", required: true, description: "Id do devedor." },
-          { name: "plano", in: "query", type: "number", required: true, description: "Plano (número de parcelas)." },
-          { name: "telefone", in: "query", type: "string", required: true, description: "Telefone 55 + DDD + número (8 ou 9 dígitos)." },
-          { name: "x-cobrance-token", in: "header", type: "string", required: true, description: "Token da API Cobrance." },
-        ],
-        responses: [
-          { status: 200, description: "Acordo registrado e mensagens enviadas.", body: { status: "PENDING" } },
-          { status: 400, description: "Parâmetros ausentes.", raw: "iddevedor, plano, telefone e o token (header x-cobrance-token) são obrigatórios" },
-          { status: 500, description: "Sem sessão conectada, telefone inválido ou erro na API Cobrance.", body: { error: "Nenhuma sessão 'open' disponível para envio de mensagem." } },
-        ],
-        notes: ["O token ainda é aceito como ?token= na URL, com aviso no log. Migre para o header: a URL fica gravada em logs de acesso."],
-      },
     ],
   },
   {

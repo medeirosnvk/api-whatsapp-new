@@ -72,7 +72,6 @@ Ao criar ou alterar uma rota, atualize `docs/src/data/endpoints.ts`.
 | POST | `/message/sendBase64/:instanceName` | `{ number, mediaMessage: { base64, mimeType, fileName, caption } }` |
 | POST | `/message/sendAudioBase64/:instanceName` | `{ number, mediaMessage: { base64, fileName, caption } }` |
 | POST | `/chat/whatsappNumbers/:sessionName` | `{ numbers: ["55..."] }`: verifica se o número tem WhatsApp |
-| POST | `/acordo/newVoice/sendMessage` | Query `iddevedor`, `plano`, `telefone`; header `x-cobrance-token` |
 | GET | `/listAllFiles` | Lista as mídias recebidas |
 | GET | `/media/...` | Arquivos das mídias recebidas (público) |
 

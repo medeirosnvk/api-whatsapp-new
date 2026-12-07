@@ -3,9 +3,6 @@ const { sendTextMessage } = require("../services/MessageServices/sendTextMessage
 const { sendMediaMessage } = require("../services/MessageServices/sendMediaMessageService");
 const { checkWhatsappNumber } = require("../services/MessageServices/checkWhatsappNumberService");
 const { sendBase64Message, sendAudioBase64Message } = require("../services/MessageServices/sendBase64MessageService");
-const { sendMessageNewVoice } = require("../services/MessageServices/sendMessageNewVoice");
-
-const COBRANCE_TOKEN_HEADER = "x-cobrance-token";
 
 const messageRoutes = express.Router();
 
@@ -110,31 +107,6 @@ messageRoutes.post("/chat/whatsappNumbers/:sessionName", async (req, res) => {
         exists: false,
       },
     ]);
-  }
-});
-
-messageRoutes.post("/acordo/newVoice/sendMessage", async (req, res) => {
-  const { iddevedor, plano, telefone } = req.query;
-
-  // O token da API Cobrance deve vir no header. A query string ainda é aceita para não quebrar quem já chama,
-  // mas fica gravada em logs de acesso: migrar os clientes e depois remover este fallback.
-  let token = req.get(COBRANCE_TOKEN_HEADER);
-
-  if (!token && req.query.token) {
-    token = req.query.token;
-    console.warn(`/acordo/newVoice/sendMessage recebeu o token na URL. Envie no header ${COBRANCE_TOKEN_HEADER}.`);
-  }
-
-  if (!iddevedor || !plano || !telefone || !token) {
-    return res.status(400).send(`iddevedor, plano, telefone e o token (header ${COBRANCE_TOKEN_HEADER}) são obrigatórios`);
-  }
-
-  try {
-    await sendMessageNewVoice(iddevedor, plano, telefone, token);
-    res.status(200).json({ status: "PENDING" });
-  } catch (error) {
-    console.error("Erro ao enviar mensagem:", error.message);
-    res.status(500).json({ error: error.message });
   }
 });
 
