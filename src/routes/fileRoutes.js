@@ -10,10 +10,7 @@ const urlHostIP = process.env.HOST_IP;
 const urlWebhookMedia = `${urlHostIP}:${port}`;
 
 const fileRoutes = express.Router();
-const mediaDataPath = path.join(__dirname, "../media");
-
-fileRoutes.use(express.urlencoded({ limit: "50mb", extended: true }));
-fileRoutes.use(express.static("qrcodes"));
+const { MEDIA_DIR: mediaDataPath } = require("../config/paths");
 
 fileRoutes.get("/listAllFiles", async (req, res) => {
   try {
@@ -46,7 +43,5 @@ fileRoutes.get("/listAllFiles", async (req, res) => {
     res.status(500).json({ error: "Erro ao ler o diretório" });
   }
 });
-
-fileRoutes.use("/media", express.static(mediaDataPath));
 
 module.exports = fileRoutes;

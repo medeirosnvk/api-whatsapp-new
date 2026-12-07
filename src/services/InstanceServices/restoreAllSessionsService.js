@@ -1,8 +1,7 @@
 const fs = require("fs");
-const path = require("path"); // Certifique-se de importar o módulo 'path'
 const { createSession } = require("./createSessionService");
 
-const authDir = path.join(__dirname, "../../../.wwebjs_auth"); // Subindo 2 níveis até a raiz
+const { AUTH_DIR: authDir } = require("../../config/paths");
 
 const restoreAllSessions = async () => {
   console.log("Diretório de autenticação:", authDir);

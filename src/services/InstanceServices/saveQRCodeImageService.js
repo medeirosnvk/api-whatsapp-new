@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const qrImage = require("qr-image");
 
-const qrCodeDir = path.join(__dirname, "../../../qrcodes");
+const { QRCODES_DIR: qrCodeDir } = require("../../config/paths");
 
 const saveQRCodeImage = async (qr, sessionName) => {
   try {

@@ -1,185 +1,98 @@
-<div align="center">
-    <br />
-    <p>
-        <a href="https://wwebjs.dev"><img src="https://github.com/wwebjs/logos/blob/main/4_Full%20Logo%20Lockup_Small/small_banner_blue.png?raw=true" title="whatsapp-web.js" alt="WWebJS Website" width="500" /></a>
-    </p>
-    <br />
-    <p>
-		<a href="https://www.npmjs.com/package/whatsapp-web.js"><img src="https://img.shields.io/npm/v/whatsapp-web.js.svg" alt="npm" /></a>
-        <a href="https://depfu.com/github/pedroslopez/whatsapp-web.js?project_id=9765"><img src="https://badges.depfu.com/badges/4a65a0de96ece65fdf39e294e0c8dcba/overview.svg" alt="Depfu" /></a>
-        <img src="https://img.shields.io/badge/WhatsApp_Web-2.2346.52-brightgreen.svg" alt="WhatsApp_Web 2.2346.52" />
-        <a href="https://discord.gg/H7DqQs4"><img src="https://img.shields.io/discord/698610475432411196.svg?logo=discord" alt="Discord server" /></a>
-	</p>
-    <br />
-</div>
+# api-whatsapp-new
 
-## About
-**A WhatsApp API client that connects through the WhatsApp Web browser app**
+API HTTP da Cobrance para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e repassar as mensagens recebidas para um webhook.
 
-The library works by launching the WhatsApp Web browser application and managing it using Puppeteer to create an instance of WhatsApp Web, thereby mitigating the risk of being blocked. The WhatsApp API client connects through the WhatsApp Web browser app, accessing its internal functions. This grants you access to nearly all the features available on WhatsApp Web, enabling dynamic handling similar to any other Node.js application.
+## Requisitos
 
-> [!IMPORTANT]
-> **It is not guaranteed you will not be blocked by using this method. WhatsApp does not allow bots or unofficial clients on their platform, so this shouldn't be considered totally safe.**
+- Node.js 20 ou superior
+- Chromium/Chrome (baixado pelo Puppeteer na instalação)
 
-## Links
+## Instalação
 
-* [Website][website]
-* [Guide][guide] ([source][guide-source]) _(work in progress)_
-* [Documentation][documentation] ([source][documentation-source])
-* [WWebJS Discord][discord]
-* [GitHub][gitHub]
-* [npm][npm]
-
-## Installation
-
-The module is now available on npm! `npm i whatsapp-web.js`
-
-> [!NOTE]
-> **Node ``v18+`` is required.**
-
-## QUICK STEPS TO UPGRADE NODE
-
-### Windows
-
-#### Manual
-Just get the latest LTS from the [official node website][nodejs].
-
-#### npm
-```powershell
-sudo npm install -g n
-sudo n stable
-```
-
-#### Choco
-```powershell
-choco install nodejs-lts
-```
-
-#### Winget
-```powershell
-winget install OpenJS.NodeJS.LTS
-```
-
-### Ubuntu / Debian
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash - &&\
-sudo apt-get install -y nodejs
+npm ci
+cp .env.example .env   # preencha as variáveis
+npm start              # ou: npm run dev (reinicia ao salvar)
 ```
 
-## Example usage
+## Variáveis de ambiente
 
-```js
-const { Client } = require('whatsapp-web.js');
+| Variável | Obrigatória | Uso |
+| --- | --- | --- |
+| `PORT` | sim | Porta do servidor |
+| `API_KEY` | sim | Chave exigida no header `x-api-key`. Sem ela todas as rotas respondem 503 |
+| `HOST_IP` | sim | Endereço público da API, usado na URL das mídias recebidas |
+| `WEBHOOK_URL` | não | Recebe (POST) as mensagens que chegam no WhatsApp. Sem ela, nada é repassado |
+| `NODE_ENV` | não | `production` liga o HTTPS |
+| `SSL_CERT_DIR` | não | Pasta do certificado HTTPS. Padrão: `/etc/letsencrypt/live/whatsapp.cobrance.online` |
 
-const client = new Client();
+## Autenticação
 
-client.on('qr', (qr) => {
-    // Generate and scan this code with your phone
-    console.log('QR RECEIVED', qr);
-});
+Todas as rotas exigem o header `x-api-key: <API_KEY>`, exceto `/media`, que é público porque a URL das mídias vai no webhook.
 
-client.on('ready', () => {
-    console.log('Client is ready!');
-});
-
-client.on('message', msg => {
-    if (msg.body == '!ping') {
-        msg.reply('pong');
-    }
-});
-
-client.initialize();
+```bash
+curl -H "x-api-key: $API_KEY" https://seu-dominio:PORT/instance/getAllSessions
 ```
 
-Take a look at [example.js][examples] for another examples with additional use cases.  
-For further details on saving and restoring sessions, explore the provided [Authentication Strategies][auth-strategies].
+## Documentação
 
+A documentação interativa fica em **`/docs`** (ex.: `http://localhost:3000/docs`). Ela lista todas as rotas com parâmetros,
+exemplos de resposta e cURL, e permite testar cada rota informando a API key no topo da página.
 
-## Supported features
+O código fica em `docs/` (React + Vite + shadcn/ui). Gere o build antes de iniciar a API:
 
-| Feature  | Status |
-| ------------- | ------------- |
-| Multi Device  | ✅  |
-| Send messages  | ✅  |
-| Receive messages  | ✅  |
-| Send media (images/audio/documents)  | ✅  |
-| Send media (video)  | ✅ [(requires Google Chrome)][google-chrome]  |
-| Send stickers | ✅ |
-| Receive media (images/audio/video/documents)  | ✅  |
-| Send contact cards | ✅ |
-| Send location | ✅ |
-| Send buttons | ❌  [(DEPRECATED)][deprecated-video] |
-| Send lists | ❌  [(DEPRECATED)][deprecated-video] |
-| Receive location | ✅ | 
-| Message replies | ✅ |
-| Join groups by invite  | ✅ |
-| Get invite for group  | ✅ |
-| Modify group info (subject, description)  | ✅  |
-| Modify group settings (send messages, edit info)  | ✅  |
-| Add group participants  | ✅  |
-| Kick group participants  | ✅  |
-| Promote/demote group participants | ✅ |
-| Mention users | ✅ |
-| Mention groups | ✅ |
-| Mute/unmute chats | ✅ |
-| Block/unblock contacts | ✅ |
-| Get contact info | ✅ |
-| Get profile pictures | ✅ |
-| Set user status message | ✅ |
-| React to messages | ✅ |
-| Create polls | ✅ |
-| Vote in polls | 🔜 |
-| Communities | 🔜 |
-| Channels | 🔜 |
+```bash
+npm run build:docs   # gera docs/dist, servido em /docs
+npm run dev:docs     # desenvolvimento da documentação com recarga
+```
 
-Something missing? Make an issue and let us know!
+Ao criar ou alterar uma rota, atualize `docs/src/data/endpoints.ts`.
 
-## Contributing
+## Rotas
 
-Feel free to open pull requests; we welcome contributions! However, for significant changes, it's best to open an issue beforehand. Make sure to review our [contribution guidelines][contributing] before creating a pull request. Before creating your own issue or pull request, always check to see if one already exists!
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| POST | `/instance/create` | Cria a sessão `{ instanceName }` e gera o QR Code |
+| GET | `/instance/connect/:sessionName` | QR Code em base64 |
+| GET | `/instance/connect/image/:sessionName` | QR Code em PNG |
+| GET | `/instance/connectionState/:instanceName` | Estado da conexão |
+| GET | `/instance/getAllSessions` | Sessões em memória |
+| GET | `/instance/fetchInstances` | Sessões conectadas (clientData.json) |
+| GET | `/instance/fetchAllInstances` | Todas as sessões (clientData.json) |
+| GET | `/instance/listFolders` | Pastas de autenticação existentes |
+| POST | `/instance/restore/:sessionName` | Reconecta uma sessão |
+| POST | `/instance/restoreAll` | Reconecta todas as sessões |
+| DELETE | `/instance/logout/:sessionName` | Desconecta e apaga a sessão |
+| DELETE | `/instance/logoutAll` | Desconecta todas as sessões |
+| DELETE | `/instance/deleteSession/:sessionName` | Apaga uma sessão já desconectada |
+| DELETE | `/instance/clearUnusedSessions` | Apaga as sessões que não estão conectadas |
+| DELETE | `/qrcodes` | Apaga as imagens de QR Code |
+| POST | `/message/sendText/:instanceName` | `{ number, textMessage: { text } }` |
+| POST | `/message/sendMedia/:instanceName` | `{ number, mediaMessage: { media (URL), fileName, caption } }` |
+| POST | `/message/sendBase64/:instanceName` | `{ number, mediaMessage: { base64, mimeType, fileName, caption } }` |
+| POST | `/message/sendAudioBase64/:instanceName` | `{ number, mediaMessage: { base64, fileName, caption } }` |
+| POST | `/chat/whatsappNumbers/:sessionName` | `{ numbers: ["55..."] }`: verifica se o número tem WhatsApp |
+| GET | `/listAllFiles` | Lista as mídias recebidas |
+| GET | `/media/...` | Arquivos das mídias recebidas (público) |
 
-## Supporting the project
+Números de envio: formato internacional começando com 55, com 12 ou 13 dígitos.
 
-You can support the maintainer of this project through the links below
+## Dados gerados em execução (fora do git)
 
-- [Support via GitHub Sponsors][gitHub-sponsors]
-- [Support via PayPal][support-payPal]
-- [Sign up for DigitalOcean][digitalocean] and get $200 in credit when you sign up (Referral)
+| Caminho | Conteúdo |
+| --- | --- |
+| `.wwebjs_auth/` | Autenticação das sessões |
+| `clientData.json` | Estado persistido das sessões |
+| `qrcodes/` | QR Codes de pareamento |
+| `src/media/` | Mídias recebidas |
 
-## Disclaimer
+## Deploy (PM2)
 
-This project is not affiliated, associated, authorized, endorsed by, or in any way officially connected with WhatsApp or any of its subsidiaries or its affiliates. The official WhatsApp website can be found at [whatsapp.com][whatsapp]. "WhatsApp" as well as related names, marks, emblems and images are registered trademarks of their respective owners. Also it is not guaranteed you will not be blocked by using this method. WhatsApp does not allow bots or unofficial clients on their platform, so this shouldn't be considered totally safe.
+```bash
+git pull
+npm ci
+npm run build:docs
+pm2 restart api-whatsapp-new
+```
 
-## License
-
-Copyright 2019 Pedro S Lopez  
-
-Licensed under the Apache License, Version 2.0 (the "License");  
-you may not use this project except in compliance with the License.  
-You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0.  
-
-Unless required by applicable law or agreed to in writing, software  
-distributed under the License is distributed on an "AS IS" BASIS,  
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.  
-See the License for the specific language governing permissions and  
-limitations under the License.  
-
-
-[website]: https://wwebjs.dev
-[guide]: https://guide.wwebjs.dev/guide
-[guide-source]: https://github.com/wwebjs/wwebjs.dev/tree/main
-[documentation]: https://docs.wwebjs.dev/
-[documentation-source]: https://github.com/pedroslopez/whatsapp-web.js/tree/main/docs
-[discord]: https://discord.gg/H7DqQs4
-[gitHub]: https://github.com/pedroslopez/whatsapp-web.js
-[npm]: https://npmjs.org/package/whatsapp-web.js
-[nodejs]: https://nodejs.org/en/download/
-[examples]: https://github.com/pedroslopez/whatsapp-web.js/blob/master/example.js
-[auth-strategies]: https://wwebjs.dev/guide/creating-your-bot/authentication.html
-[google-chrome]: https://wwebjs.dev/guide/creating-your-bot/handling-attachments.html#caveat-for-sending-videos-and-gifs
-[deprecated-video]: https://www.youtube.com/watch?v=hv1R1rLeVVE
-[gitHub-sponsors]: https://github.com/sponsors/pedroslopez
-[support-payPal]: https://www.paypal.me/psla/
-[digitalocean]: https://m.do.co/c/73f906a36ed4
-[contributing]: https://github.com/pedroslopez/whatsapp-web.js/blob/main/CODE_OF_CONDUCT.md
-[whatsapp]: https://whatsapp.com
+Reiniciar o processo reconecta as sessões a partir de `.wwebjs_auth/`. Alguma sessão pode pedir novo QR Code, então prefira fazer isso fora do horário de envio.

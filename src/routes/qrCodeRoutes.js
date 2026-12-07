@@ -2,13 +2,14 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const { deleteAllQRCodeImages } = require("../services/QrCodeServices/deleteAllQrCodeService");
+const { QRCODES_DIR } = require("../config/paths");
 
 const qrCodeRoutes = express.Router();
 
 qrCodeRoutes.get("/instance/connect/:sessionName", async (req, res) => {
   const { sessionName } = req.params;
 
-  const qrCodeFilePath = path.join(__dirname, "../../qrcodes", `qrcode_${sessionName}.png`);
+  const qrCodeFilePath = path.join(QRCODES_DIR, `qrcode_${sessionName}.png`);
 
   if (fs.existsSync(qrCodeFilePath)) {
     const image = fs.readFileSync(qrCodeFilePath, { encoding: "base64" });
@@ -25,7 +26,7 @@ qrCodeRoutes.get("/instance/connect/:sessionName", async (req, res) => {
 qrCodeRoutes.get("/instance/connect/image/:sessionName", async (req, res) => {
   const { sessionName } = req.params;
 
-  const qrCodeFilePath = path.join(__dirname, "../../qrcodes", `qrcode_${sessionName}.png`);
+  const qrCodeFilePath = path.join(QRCODES_DIR, `qrcode_${sessionName}.png`);
 
   if (fs.existsSync(qrCodeFilePath)) {
     // Define o tipo de conteúdo da resposta como imagem/png
