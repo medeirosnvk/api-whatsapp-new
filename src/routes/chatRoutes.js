@@ -27,14 +27,16 @@ const handleError = (res, error) => {
  */
 /* global window -- o corpo de listChats roda dentro do navegador do WhatsApp Web */
 const listChats = (client, limit) =>
-  client.pupPage.evaluate((max) => {
+  client.pupPage.evaluate(async (max) => {
     const { Chat, Msg } = window.require("WAWebCollections");
     const MEDIA = ["image", "video", "audio", "ptt", "document", "sticker"];
 
     // Última mensagem: a carregada na conversa ou, se ainda não carregou, a da chave guardada na conversa
-    const lastOf = (chat) => {
-      const key = chat.lastReceivedKey?._serialized ?? chat.lastReceivedKey?.$1;
-      const msg = chat.msgs?.last?.() ?? (key ? Msg.get(key) : null);
+    const keyOf = (chat) => chat.lastReceivedKey?._serialized ?? chat.lastReceivedKey?.$1 ?? null;
+
+    const lastOf = (chat, found) => {
+      const key = keyOf(chat);
+      const msg = chat.msgs?.last?.() ?? (key ? Msg.get(key) ?? found.get(key) : null);
       if (!msg?.id) return null;
       return {
         id: msg.id._serialized,
@@ -51,11 +53,22 @@ const listChats = (client, limit) =>
       };
     };
 
-    return Chat.getModelsArray()
+    const chats = Chat.getModelsArray()
       .filter((chat) => chat?.id?._serialized && chat.id._serialized !== "status@broadcast" && chat.id.server !== "newsletter")
       .sort((a, b) => (b.t ?? 0) - (a.t ?? 0))
-      .slice(0, max)
-      .map((chat) => ({
+      .slice(0, max);
+
+    // Prévias que ainda não estão em memória: busca no armazenamento local do WhatsApp Web, no máximo 3 s
+    const found = new Map();
+    const missing = chats.filter((chat) => !chat.msgs?.last?.() && keyOf(chat) && !Msg.get(keyOf(chat))).map(keyOf);
+    if (missing.length) {
+      const lookup = Msg.getMessagesById(missing)
+        .then((result) => (result?.messages ?? []).forEach((msg) => msg?.id && found.set(msg.id._serialized, msg)))
+        .catch(() => undefined);
+      await Promise.race([lookup, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    }
+
+    return chats.map((chat) => ({
         id: chat.id._serialized,
         name: chat.formattedTitle || chat.name || chat.contact?.pushname || chat.id.user,
         isGroup: chat.id.server === "g.us" || Boolean(chat.isGroup),
@@ -63,7 +76,7 @@ const listChats = (client, limit) =>
         timestamp: chat.t ?? 0,
         archived: Boolean(chat.archive),
         pinned: Boolean(chat.pin),
-        lastMessage: lastOf(chat),
+        lastMessage: lastOf(chat, found),
       }));
   }, limit);
 
