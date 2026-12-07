@@ -2,6 +2,7 @@
  * Rotas do painel de atendimento: conversas, mensagens e eventos em tempo real.
  */
 const express = require("express");
+const { MessageMedia } = require("whatsapp-web.js");
 const { getOpenSession } = require("../services/MessageServices/whatsappRecipient");
 const { chatEvents, serializeMessage } = require("../services/chatEvents");
 
@@ -94,6 +95,49 @@ chatRoutes.post("/chats/:sessionName/:chatId/messages", async (req, res) => {
   try {
     const { client } = getOpenSession(req.params.sessionName);
     const message = await client.sendMessage(req.params.chatId, text);
+    res.json(serializeMessage(message));
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+const MEDIA_MODES = new Set(["auto", "document", "sticker", "voice"]);
+
+/**
+ * Envia um arquivo na conversa: foto, vídeo, áudio, documento ou figurinha.
+ * Corpo: { base64, mimetype, filename?, caption?, as?: "auto" | "document" | "sticker" | "voice" }
+ */
+chatRoutes.post("/chats/:sessionName/:chatId/media", async (req, res) => {
+  const { base64, mimetype, filename, caption } = req.body ?? {};
+  const mode = req.body?.as ?? "auto";
+
+  if (typeof base64 !== "string" || !base64 || typeof mimetype !== "string" || !mimetype) {
+    return res.status(400).json({ error: "base64 e mimetype são obrigatórios" });
+  }
+  if (!MEDIA_MODES.has(mode)) {
+    return res.status(400).json({ error: "as deve ser auto, document, sticker ou voice" });
+  }
+  if (mode === "sticker" && !mimetype.startsWith("image/")) {
+    return res.status(400).json({ error: "Figurinha precisa ser uma imagem" });
+  }
+  if (mode === "voice" && !mimetype.startsWith("audio/")) {
+    return res.status(400).json({ error: "Mensagem de voz precisa ser um áudio" });
+  }
+
+  try {
+    const { client } = getOpenSession(req.params.sessionName);
+    const data = base64.replace(/^data:[^;]+;base64,/, "");
+    const media = new MessageMedia(mimetype, data, typeof filename === "string" && filename ? filename : undefined);
+    const text = typeof caption === "string" && caption.trim() && mode !== "sticker" && mode !== "voice" ? caption.trim() : undefined;
+
+    const message = await client.sendMessage(req.params.chatId, media, {
+      caption: text,
+      sendMediaAsDocument: mode === "document",
+      sendMediaAsSticker: mode === "sticker",
+      sendAudioAsVoice: mode === "voice",
+      stickerAuthor: mode === "sticker" ? "Cobrance" : undefined,
+    });
+
     res.json(serializeMessage(message));
   } catch (error) {
     handleError(res, error);

@@ -47,8 +47,12 @@ export function MessageBubble({ session, message, showAuthor, authorName }: Prop
     <div className={cn("flex", message.fromMe ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "relative max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-xs sm:max-w-[70%]",
-          message.fromMe ? "rounded-tr-sm bg-emerald-100 text-emerald-950 dark:bg-emerald-900/50 dark:text-emerald-50" : "rounded-tl-sm border bg-card"
+          "relative max-w-[85%] rounded-xl px-3 py-2 text-sm sm:max-w-[70%]",
+          message.type === "sticker"
+            ? "px-0 py-0"
+            : message.fromMe
+              ? "rounded-tr-sm bg-emerald-100 text-emerald-950 shadow-xs dark:bg-emerald-900/50 dark:text-emerald-50"
+              : "rounded-tl-sm border bg-card shadow-xs"
         )}
       >
         {showAuthor && authorName && <p className="mb-0.5 text-xs font-medium text-sky-600 dark:text-sky-400">{authorName}</p>}
@@ -61,7 +65,12 @@ export function MessageBubble({ session, message, showAuthor, authorName }: Prop
 
         {special ? <Special message={message} /> : caption && <p className="break-words whitespace-pre-wrap">{caption}</p>}
 
-        <span className="float-right mt-1 ml-3 flex translate-y-1 items-center gap-1 text-[10px] text-muted-foreground">
+        <span
+          className={cn(
+            "float-right mt-1 ml-3 flex translate-y-1 items-center gap-1 text-[10px] text-muted-foreground",
+            message.type === "sticker" && "rounded-full bg-background/80 px-1.5 py-0.5"
+          )}
+        >
           {formatTime(message.timestamp)}
           {message.fromMe && <AckIcon ack={message.ack} />}
         </span>

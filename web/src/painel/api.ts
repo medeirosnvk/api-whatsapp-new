@@ -43,6 +43,16 @@ export class ApiError extends Error {
   }
 }
 
+export type MediaMode = "auto" | "document" | "sticker" | "voice"
+
+export interface MediaPayload {
+  base64: string
+  mimetype: string
+  filename?: string
+  caption?: string
+  as: MediaMode
+}
+
 export type Api = ReturnType<typeof createApi>
 
 export function createApi(baseUrl: string, apiKey: string) {
@@ -86,6 +96,8 @@ export function createApi(baseUrl: string, apiKey: string) {
     messages: (session: string, chatId: string, limit: number) =>
       json<ChatMessage[]>(`/chats/${enc(session)}/${enc(chatId)}/messages?limit=${limit}`),
     send: (session: string, chatId: string, text: string) => post<ChatMessage>(`/chats/${enc(session)}/${enc(chatId)}/messages`, { text }),
+    sendMedia: (session: string, chatId: string, payload: MediaPayload) =>
+      post<ChatMessage>(`/chats/${enc(session)}/${enc(chatId)}/media`, payload),
     seen: (session: string, chatId: string) => post<{ success: boolean }>(`/chats/${enc(session)}/${enc(chatId)}/seen`),
     avatar: async (session: string, chatId: string) => (await json<{ url: string | null }>(`/chats/${enc(session)}/${enc(chatId)}/avatar`)).url,
     media: async (session: string, messageId: string) => (await request(`/chats/${enc(session)}/messages/${enc(messageId)}/media`)).blob(),

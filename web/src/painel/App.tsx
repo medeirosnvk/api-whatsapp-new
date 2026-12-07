@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils"
 import { useSettings } from "@/hooks/use-settings"
 import { useTheme } from "@/hooks/use-theme"
-import { ApiError, createApi, type Api, type Chat, type ChatMessage, type ServerEvent, type Session } from "@/painel/api"
+import { ApiError, createApi, type Api, type Chat, type ChatMessage, type MediaMode, type ServerEvent, type Session } from "@/painel/api"
 import { ApiContext } from "@/painel/context"
 import { useEvents } from "@/lib/use-events"
 import { ChatList } from "@/painel/components/chat-list"
@@ -149,6 +149,35 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
     }
   }
 
+  const readAsBase64 = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "")
+      reader.onerror = () => reject(new Error(`Não foi possível ler ${file.name}`))
+      reader.readAsDataURL(file)
+    })
+
+  /** Envia os arquivos em ordem. A legenda vai no primeiro. Para no primeiro erro. */
+  const sendFiles = async (files: File[], mode: MediaMode, caption: string) => {
+    if (!session || !selectedId) return
+    const chatId = selectedId
+    for (const [position, file] of files.entries()) {
+      try {
+        const message = await api.sendMedia(session, chatId, {
+          base64: await readAsBase64(file),
+          mimetype: file.type || "application/octet-stream",
+          filename: file.name,
+          caption: position === 0 ? caption : undefined,
+          as: mode,
+        })
+        upsertMessage(message)
+      } catch (error) {
+        if (!handleAuthError(error)) toast.error(`${file.name} não foi enviado: ${(error as Error).message}`)
+        throw error
+      }
+    }
+  }
+
   const upsertMessage = (message: ChatMessage) => {
     if (message.chatId === selectedRef.current) {
       setMessages((list) => {
@@ -285,6 +314,7 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
               onLoadMore={loadMore}
               onRefresh={() => loadMessages(selectedChat.id, limit)}
               onSend={send}
+              onSendFiles={sendFiles}
               onBack={() => setSelectedId(null)}
             />
           ) : (
