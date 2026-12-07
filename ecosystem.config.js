@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: "api-whatsapp-new",
+      name: "whatsapp-new",
       script: "npm",
       args: "start",
       watch: false,

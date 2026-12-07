@@ -1,8 +1,8 @@
 {
-  "name": "api-whatsapp-new",
+  "name": "whatsapp-new",
   "version": "2.0.0",
   "private": true,
-  "description": "API HTTP de envio e recebimento de mensagens WhatsApp (Cobrance), baseada em whatsapp-web.js",
+  "description": "WhatsappNew: API HTTP e painel de atendimento para WhatsApp, baseada em whatsapp-web.js",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

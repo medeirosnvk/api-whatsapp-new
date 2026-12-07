@@ -88,7 +88,8 @@ const startHttpServer = () => {
 };
 
 const startHttpsServer = () => {
-  const certDir = process.env.SSL_CERT_DIR || "/etc/letsencrypt/live/whatsapp.cobrance.online";
+  const certDir = process.env.SSL_CERT_DIR;
+  if (!certDir) throw new Error("Defina SSL_CERT_DIR (pasta do certificado) para rodar com NODE_ENV=production.");
   const credentials = {
     key: fs.readFileSync(`${certDir}/privkey.pem`, "utf8"),
     cert: fs.readFileSync(`${certDir}/fullchain.pem`, "utf8"),
