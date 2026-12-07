@@ -137,28 +137,38 @@ function Composer({ session, disabled, replyTo, onCancelReply, onSend, onAttach,
           <SendingVoice />
         ) : (
           <>
-            <ExpressionPicker
-              session={session}
-              disabled={disabled}
-              onEmoji={insertEmoji}
-              onClose={restoreFocus}
-              onSticker={onSticker}
-              onCreateSticker={() => pick("sticker", "image/*")}
-            />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" disabled={disabled} aria-label="Anexar">
-                  <Paperclip />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="top" className="w-48">
-                {attachOptions.map(({ mode, label, accept, icon: Icon }) => (
-                  <DropdownMenuItem key={mode} onSelect={() => pick(mode, accept)}>
-                    <Icon /> {label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {/* Espaçamento: 4 px entre ícones do mesmo grupo, 8 px entre grupos (ícones, campo, ações) */}
+            <div className="flex h-10 shrink-0 items-center gap-1">
+              <ExpressionPicker
+                session={session}
+                disabled={disabled}
+                onEmoji={insertEmoji}
+                onClose={restoreFocus}
+                onSticker={onSticker}
+                onCreateSticker={() => pick("sticker", "image/*")}
+              />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-9 shrink-0 [&_svg:not([class*='size-'])]:size-5"
+                    disabled={disabled}
+                    aria-label="Anexar"
+                  >
+                    <Paperclip />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" side="top" className="w-48">
+                  {attachOptions.map(({ mode, label, accept, icon: Icon }) => (
+                    <DropdownMenuItem key={mode} onSelect={() => pick(mode, accept)}>
+                      <Icon /> {label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             <Textarea
               ref={ref}
               onPaste={(event) => {
@@ -188,25 +198,27 @@ function Composer({ session, disabled, replyTo, onCancelReply, onSend, onAttach,
               className="max-h-40 min-h-10 resize-none"
               aria-label="Mensagem"
             />
-            <Button type="submit" size="icon" className="size-10 shrink-0" disabled={disabled || sending || !text.trim()} aria-label="Enviar">
-              {sending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
-            </Button>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant={text.trim() ? "secondary" : "default"}
-                  size="icon"
-                  className="size-10 shrink-0"
-                  disabled={disabled}
-                  onClick={recorder.start}
-                  aria-label="Gravar mensagem de voz"
-                >
-                  <Mic />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Gravar mensagem de voz</TooltipContent>
-            </Tooltip>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button type="submit" size="icon" className="size-10 shrink-0" disabled={disabled || sending || !text.trim()} aria-label="Enviar">
+                {sending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
+              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant={text.trim() ? "secondary" : "default"}
+                    size="icon"
+                    className="size-10 shrink-0"
+                    disabled={disabled}
+                    onClick={recorder.start}
+                    aria-label="Gravar mensagem de voz"
+                  >
+                    <Mic />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Gravar mensagem de voz</TooltipContent>
+              </Tooltip>
+            </div>
           </>
         )}
       </form>
