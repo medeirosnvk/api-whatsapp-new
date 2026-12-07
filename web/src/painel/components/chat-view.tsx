@@ -11,6 +11,7 @@ import { contactLabel, formatDay, formatPhone, hiddenTypes, isSameDay, previewTe
 import { ChatAvatar } from "@/painel/components/chat-avatar"
 import { MessageBubble, QuotePreview } from "@/painel/components/message-bubble"
 import { ExpressionPicker } from "@/painel/components/expression-picker"
+import { RecordingBar, SendingVoice, useVoiceRecorder } from "@/painel/components/voice-recorder"
 import { rememberStickers } from "@/painel/stickers"
 
 interface Props {
@@ -34,7 +35,6 @@ const attachOptions: { mode: MediaMode; label: string; accept: string; icon: typ
   { mode: "auto", label: "Foto ou vídeo", accept: "image/*,video/*", icon: ImageIcon },
   { mode: "document", label: "Documento", accept: "*/*", icon: FileText },
   { mode: "sticker", label: "Figurinha", accept: "image/*", icon: Sticker },
-  { mode: "voice", label: "Mensagem de voz", accept: "audio/*", icon: Mic },
 ]
 
 interface ComposerProps {
@@ -45,9 +45,11 @@ interface ComposerProps {
   onSend: (text: string) => Promise<void>
   onAttach: (pending: Pending) => void
   onSticker: (file: File) => void
+  onVoice: (file: File) => Promise<void>
 }
 
-function Composer({ session, disabled, replyTo, onCancelReply, onSend, onAttach, onSticker }: ComposerProps) {
+function Composer({ session, disabled, replyTo, onCancelReply, onSend, onAttach, onSticker, onVoice }: ComposerProps) {
+  const recorder = useVoiceRecorder(onVoice)
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -129,60 +131,84 @@ function Composer({ session, disabled, replyTo, onCancelReply, onSend, onAttach,
             if (files.length) onAttach({ files, mode: modeRef.current })
           }}
         />
-        <ExpressionPicker
-          session={session}
-          disabled={disabled}
-          onEmoji={insertEmoji}
-          onClose={restoreFocus}
-          onSticker={onSticker}
-          onCreateSticker={() => pick("sticker", "image/*")}
-        />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" disabled={disabled} aria-label="Anexar">
-              <Paperclip />
+        {recorder.recording ? (
+          <RecordingBar recorder={recorder} />
+        ) : recorder.sending ? (
+          <SendingVoice />
+        ) : (
+          <>
+            <ExpressionPicker
+              session={session}
+              disabled={disabled}
+              onEmoji={insertEmoji}
+              onClose={restoreFocus}
+              onSticker={onSticker}
+              onCreateSticker={() => pick("sticker", "image/*")}
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" disabled={disabled} aria-label="Anexar">
+                  <Paperclip />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" side="top" className="w-48">
+                {attachOptions.map(({ mode, label, accept, icon: Icon }) => (
+                  <DropdownMenuItem key={mode} onSelect={() => pick(mode, accept)}>
+                    <Icon /> {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Textarea
+              ref={ref}
+              onPaste={(event) => {
+                // Colar imagem (print) abre a prévia de envio
+                const files = Array.from(event.clipboardData.files)
+                if (files.length && !disabled) {
+                  event.preventDefault()
+                  onAttach({ files, mode: "auto" })
+                }
+              }}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && replyTo) {
+                  event.preventDefault()
+                  onCancelReply()
+                  return
+                }
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  submit()
+                }
+              }}
+              placeholder={disabled ? "Conexão desconectada" : "Digite uma mensagem (Enter envia, Shift+Enter quebra linha)"}
+              disabled={disabled}
+              rows={1}
+              className="max-h-40 min-h-10 resize-none"
+              aria-label="Mensagem"
+            />
+            <Button type="submit" size="icon" className="size-10 shrink-0" disabled={disabled || sending || !text.trim()} aria-label="Enviar">
+              {sending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="top" className="w-48">
-            {attachOptions.map(({ mode, label, accept, icon: Icon }) => (
-              <DropdownMenuItem key={mode} onSelect={() => pick(mode, accept)}>
-                <Icon /> {label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Textarea
-          ref={ref}
-          onPaste={(event) => {
-            // Colar imagem (print) abre a prévia de envio
-            const files = Array.from(event.clipboardData.files)
-            if (files.length && !disabled) {
-              event.preventDefault()
-              onAttach({ files, mode: "auto" })
-            }
-          }}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && replyTo) {
-              event.preventDefault()
-              onCancelReply()
-              return
-            }
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              submit()
-            }
-          }}
-          placeholder={disabled ? "Conexão desconectada" : "Digite uma mensagem (Enter envia, Shift+Enter quebra linha)"}
-          disabled={disabled}
-          rows={1}
-          className="max-h-40 min-h-10 resize-none"
-          aria-label="Mensagem"
-        />
-        <Button type="submit" size="icon" className="size-10 shrink-0" disabled={disabled || sending || !text.trim()} aria-label="Enviar">
-          {sending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
-        </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant={text.trim() ? "secondary" : "default"}
+                  size="icon"
+                  className="size-10 shrink-0"
+                  disabled={disabled}
+                  onClick={recorder.start}
+                  aria-label="Gravar mensagem de voz"
+                >
+                  <Mic />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Gravar mensagem de voz</TooltipContent>
+            </Tooltip>
+          </>
+        )}
       </form>
     </div>
   )
@@ -211,7 +237,6 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
     nearBottom.current = true
     setReplyTo(null)
   }, [chat.id])
-
 
   /** Nome de quem escreveu a mensagem, como aparece na citação. */
   const authorOf = (message: ChatMessage) =>
@@ -404,6 +429,11 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
 
       <Composer
         session={session}
+        onVoice={(file) =>
+          onSendFiles([file], "voice", "", replyTo?.id)
+            .then(() => setReplyTo(null))
+            .catch(() => undefined)
+        }
         onSticker={(file) => {
           onSendFiles([file], "sticker", "", replyTo?.id)
             .then(() => setReplyTo(null))

@@ -5,6 +5,7 @@ const express = require("express");
 const { MessageMedia } = require("whatsapp-web.js");
 const { getOpenSession } = require("../services/MessageServices/whatsappRecipient");
 const { chatEvents, serializeMessage, withContactNames } = require("../services/chatEvents");
+const { toVoiceNote, isOggOpus } = require("../services/voiceNoteService");
 
 const chatRoutes = express.Router();
 
@@ -170,8 +171,14 @@ chatRoutes.post("/chats/:sessionName/:chatId/media", async (req, res) => {
 
   try {
     const { client } = getOpenSession(req.params.sessionName);
-    const data = base64.replace(/^data:[^;]+;base64,/, "");
-    const media = new MessageMedia(mimetype, data, typeof filename === "string" && filename ? filename : undefined);
+    let data = base64.replace(/^data:[^;]+;base64,/, "");
+    let type = mimetype;
+    // Mensagem de voz precisa ser OGG/Opus (o navegador grava em webm ou mp4)
+    if (mode === "voice" && !isOggOpus(mimetype)) {
+      data = await toVoiceNote(data);
+      type = "audio/ogg; codecs=opus";
+    }
+    const media = new MessageMedia(type, data, mode === "voice" ? "audio.ogg" : typeof filename === "string" && filename ? filename : undefined);
     const text = typeof caption === "string" && caption.trim() && mode !== "sticker" && mode !== "voice" ? caption.trim() : undefined;
 
     const message = await client.sendMessage(req.params.chatId, media, {
