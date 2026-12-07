@@ -181,7 +181,7 @@ function LoadedPlayer({ session, message }: { session: string; message: ChatMess
       <button
         type="button"
         onClick={toggle}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-black/5 focus-visible:ring-2 focus-visible:ring-ring/60 dark:hover:bg-white/10"
         aria-label={isPlaying ? "Pausar" : "Ouvir"}
       >
         {isPlaying ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}
@@ -197,7 +197,7 @@ function LoadedPlayer({ session, message }: { session: string; message: ChatMess
           aria-valuemax={Math.round(duration)}
           aria-valuenow={Math.round(current)}
           aria-valuetext={`${clock(current)} de ${clock(duration)}`}
-          className="relative cursor-pointer touch-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative cursor-pointer touch-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           onPointerDown={(event) => {
             event.currentTarget.setPointerCapture(event.pointerId)
             seekFromPointer(event.clientX)
@@ -224,7 +224,7 @@ function LoadedPlayer({ session, message }: { session: string; message: ChatMess
         <button
           type="button"
           onClick={cycleSpeed}
-          className="shrink-0 rounded-full bg-foreground/80 px-2 py-0.5 text-xs font-semibold text-background tabular-nums transition-colors hover:bg-foreground"
+          className="shrink-0 rounded-full bg-foreground/80 px-2 py-0.5 text-xs font-semibold text-background tabular-nums outline-none transition-colors hover:bg-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
           aria-label={`Velocidade ${speedLabel(speed)}. Alterar`}
         >
           {speedLabel(speed)}
