@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { ArrowLeft, ArrowUp, Loader2, RefreshCw, SendHorizontal } from "lucide-react"
+import { ArrowLeft, ArrowUp, FileText, Image as ImageIcon, Loader2, Mic, Paperclip, RefreshCw, SendHorizontal, Sticker, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import type { Chat, ChatMessage } from "@/painel/api"
+import type { Chat, ChatMessage, MediaMode } from "@/painel/api"
+import { AttachmentDialog } from "@/painel/components/attachment-dialog"
 import { formatDay, formatPhone, hiddenTypes, isSameDay } from "@/painel/format"
 import { ChatAvatar } from "@/painel/components/chat-avatar"
 import { MessageBubble } from "@/painel/components/message-bubble"
@@ -19,13 +21,34 @@ interface Props {
   onLoadMore: () => void
   onRefresh: () => void
   onSend: (text: string) => Promise<void>
+  onSendFiles: (files: File[], mode: MediaMode, caption: string) => Promise<void>
   onBack: () => void
 }
 
-function Composer({ disabled, onSend }: { disabled: boolean; onSend: (text: string) => Promise<void> }) {
+type Pending = { files: File[]; mode: MediaMode }
+
+const attachOptions: { mode: MediaMode; label: string; accept: string; icon: typeof ImageIcon }[] = [
+  { mode: "auto", label: "Foto ou vídeo", accept: "image/*,video/*", icon: ImageIcon },
+  { mode: "document", label: "Documento", accept: "*/*", icon: FileText },
+  { mode: "sticker", label: "Figurinha", accept: "image/*", icon: Sticker },
+  { mode: "voice", label: "Mensagem de voz", accept: "audio/*", icon: Mic },
+]
+
+function Composer({ disabled, onSend, onAttach }: { disabled: boolean; onSend: (text: string) => Promise<void>; onAttach: (pending: Pending) => void }) {
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const modeRef = useRef<MediaMode>("auto")
+
+  const pick = (mode: MediaMode, accept: string) => {
+    modeRef.current = mode
+    if (!fileRef.current) return
+    fileRef.current.accept = accept
+    fileRef.current.multiple = mode !== "voice"
+    fileRef.current.value = ""
+    fileRef.current.click()
+  }
 
   const submit = async () => {
     const value = text.trim()
@@ -48,8 +71,39 @@ function Composer({ disabled, onSend }: { disabled: boolean; onSend: (text: stri
         submit()
       }}
     >
+      <input
+        ref={fileRef}
+        type="file"
+        hidden
+        onChange={(event) => {
+          const files = Array.from(event.target.files ?? [])
+          if (files.length) onAttach({ files, mode: modeRef.current })
+        }}
+      />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" disabled={disabled} aria-label="Anexar">
+            <Paperclip />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" side="top" className="w-48">
+          {attachOptions.map(({ mode, label, accept, icon: Icon }) => (
+            <DropdownMenuItem key={mode} onSelect={() => pick(mode, accept)}>
+              <Icon /> {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Textarea
         ref={ref}
+        onPaste={(event) => {
+          // Colar imagem (print) abre a prévia de envio
+          const files = Array.from(event.clipboardData.files)
+          if (files.length && !disabled) {
+            event.preventDefault()
+            onAttach({ files, mode: "auto" })
+          }
+        }}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
@@ -71,7 +125,10 @@ function Composer({ disabled, onSend }: { disabled: boolean; onSend: (text: stri
   )
 }
 
-export function ChatView({ session, sessionOpen, chat, messages, error, loadingMore, canLoadMore, onLoadMore, onRefresh, onSend, onBack }: Props) {
+export function ChatView({ session, sessionOpen, chat, messages, error, loadingMore, canLoadMore, onLoadMore, onRefresh, onSend, onSendFiles, onBack }: Props) {
+  const [pending, setPending] = useState<Pending | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const dragDepth = useRef(0)
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const nearBottom = useRef(true)
@@ -116,8 +173,50 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
     onLoadMore()
   }
 
+  const dropHandlers = sessionOpen
+    ? {
+        onDragEnter: (event: React.DragEvent) => {
+          if (!event.dataTransfer.types.includes("Files")) return
+          dragDepth.current += 1
+          setDragging(true)
+        },
+        onDragLeave: () => {
+          dragDepth.current = Math.max(0, dragDepth.current - 1)
+          if (!dragDepth.current) setDragging(false)
+        },
+        onDragOver: (event: React.DragEvent) => event.preventDefault(),
+        onDrop: (event: React.DragEvent) => {
+          event.preventDefault()
+          dragDepth.current = 0
+          setDragging(false)
+          const files = Array.from(event.dataTransfer.files)
+          if (files.length) setPending({ files, mode: "auto" })
+        },
+      }
+    : {}
+
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col" {...dropHandlers}>
+      {dragging && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-primary bg-background/85 text-sm font-medium">
+          <Upload className="size-8" />
+          Solte para enviar para {chat.name}
+        </div>
+      )}
+
+      {pending && (
+        <AttachmentDialog
+          key={pending.files.map((file) => file.name).join("|")}
+          files={pending.files}
+          initialMode={pending.mode}
+          onCancel={() => setPending(null)}
+          onSend={async (files, mode, caption) => {
+            await onSendFiles(files, mode, caption)
+            setPending(null)
+          }}
+        />
+      )}
+
       <header className="flex h-16 shrink-0 items-center gap-3 border-b px-3">
         <Button variant="ghost" size="icon" className="md:hidden" onClick={onBack} aria-label="Voltar para as conversas">
           <ArrowLeft />
@@ -190,7 +289,7 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
         )}
       </div>
 
-      <Composer disabled={!sessionOpen} onSend={onSend} />
+      <Composer disabled={!sessionOpen} onSend={onSend} onAttach={setPending} />
     </div>
   )
 }
