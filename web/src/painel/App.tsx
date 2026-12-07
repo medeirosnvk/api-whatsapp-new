@@ -349,7 +349,18 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
               <p>Use o menu ⋮ para reconectar ou excluir.</p>
             </div>
           ) : session ? (
-            <ChatList session={session} chats={chats} error={chatsError} selectedId={selectedId} onSelect={selectChat} />
+            <ChatList
+              session={session}
+              chats={chats}
+              error={chatsError}
+              selectedId={selectedId}
+              onSelect={selectChat}
+              onRetry={() => {
+                setChats(null)
+                setChatsError(null)
+                loadChats()
+              }}
+            />
           ) : (
             <div className="flex flex-col items-center gap-3 p-8 text-center text-sm text-muted-foreground">
               <p>Nenhuma conexão ainda. Conecte um número de WhatsApp para começar a atender.</p>

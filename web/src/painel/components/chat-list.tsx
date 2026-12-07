@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { MessagesSquare, Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -19,9 +20,10 @@ interface Props {
   error: string | null
   selectedId: string | null
   onSelect: (chat: Chat) => void
+  onRetry: () => void
 }
 
-export function ChatList({ session, chats, error, selectedId, onSelect }: Props) {
+export function ChatList({ session, chats, error, selectedId, onSelect, onRetry }: Props) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
 
@@ -58,7 +60,14 @@ export function ChatList({ session, chats, error, selectedId, onSelect }: Props)
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {error && <p className="p-6 text-center text-sm text-muted-foreground">{error}</p>}
+        {error && (
+          <div className="flex flex-col items-center gap-3 p-6 text-center text-sm text-muted-foreground">
+            <p>{error}</p>
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              Tentar de novo
+            </Button>
+          </div>
+        )}
 
         {!error && chats === null &&
           Array.from({ length: 8 }, (_, index) => (
