@@ -140,7 +140,7 @@ export const groups: EndpointGroup[] = [
                 {
                   sessionName: "desafio43",
                   connectionState: "open",
-                  info: { pushname: "Cobrance", wid: { server: "c.us", user: "5551999998888", _serialized: "5551999998888@c.us" } },
+                  info: { pushname: "Minha Empresa", wid: { server: "c.us", user: "5551999998888", _serialized: "5551999998888@c.us" } },
                   connectionDateTime: "12/6/2026, 10:15:00 AM",
                 },
               ],
@@ -660,7 +660,7 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
           {
             status: 200,
             description: "Arquivos e URLs.",
-            body: [{ fileName: "1765025700000.jpeg", url: "https://whatsapp.cobrance.online:3000/media/99998888/1765025700000.jpeg" }],
+            body: [{ fileName: "1765025700000.jpeg", url: "https://seu-dominio.com/media/99998888/1765025700000.jpeg" }],
           },
           { status: 400, description: "A pasta de mídias não existe.", body: { error: "Diretório ... não existe" } },
         ],

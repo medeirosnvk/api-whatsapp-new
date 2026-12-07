@@ -2,7 +2,7 @@
 
 <img src="web/public/favicon.svg" width="56" alt="" />
 
-WhatsappNew é a API HTTP da Cobrance para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e atender as conversas por um painel web.
+WhatsappNew é uma API HTTP para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e atender as conversas por um painel web.
 
 Produção: https://whatsappnew.whaticket.vps-uni5.net (painel em `/painel/`, documentação em `/docs/`).
 
@@ -29,7 +29,7 @@ npm start              # ou: npm run dev (reinicia ao salvar)
 | `QR_TIMEOUT_MINUTES` | não | Prazo para ler o QR Code de uma sessão nova. Depois disso ela é descartada. Padrão: 5 |
 | `HOST_IP` | sim | Endereço público da API, usado na URL das mídias recebidas |
 | `NODE_ENV` | não | `production` liga o HTTPS |
-| `SSL_CERT_DIR` | não | Pasta do certificado HTTPS. Padrão: `/etc/letsencrypt/live/whatsapp.cobrance.online` |
+| `SSL_CERT_DIR` | com `production` | Pasta do certificado HTTPS (ex.: `/etc/letsencrypt/live/seu-dominio.com`) |
 
 ## Autenticação
 
@@ -116,7 +116,7 @@ A instância de produção roda sempre a branch `main`: teste localmente, abra o
 git pull
 npm ci                          # só quando package-lock.json mudou
 npm run build:web               # front (painel e docs); não derruba as conexões
-pm2 restart api-whatsapp-new    # só quando o backend (src/) mudou
+pm2 restart whatsapp-new    # só quando o backend (src/) mudou
 ```
 
 Reiniciar o processo reconecta as sessões a partir de `.wwebjs_auth/`. Alguma sessão pode pedir novo QR Code, então prefira fazer isso fora do horário de envio. Mudança só no front não precisa de restart.

@@ -186,7 +186,7 @@ chatRoutes.post("/chats/:sessionName/:chatId/media", async (req, res) => {
       sendMediaAsDocument: mode === "document",
       sendMediaAsSticker: mode === "sticker",
       sendAudioAsVoice: mode === "voice",
-      stickerAuthor: mode === "sticker" ? "Cobrance" : undefined,
+      stickerAuthor: mode === "sticker" ? "WhatsappNew" : undefined,
       quotedMessageId,
     });
 
