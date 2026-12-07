@@ -60,7 +60,7 @@ Para acessar de outro computador, publique com um proxy reverso e HTTPS (exemplo
 | `PORT` | sim | Porta do servidor |
 | `API_KEY` | sim | Chave exigida no header `x-api-key`. Sem ela todas as rotas respondem 503 |
 | `QR_TIMEOUT_MINUTES` | não | Prazo para ler o QR Code de uma sessão nova. Depois disso ela é descartada. Padrão: 5 |
-| `HOST_IP` | sim | Endereço da API sem a porta (ex.: `http://localhost`), usado na URL das mídias recebidas |
+| `PUBLIC_URL` | não | Endereço público completo (ex.: `https://seu-dominio.com`), usado nas URLs de `/listAllFiles`. Vazio: o endereço da requisição ou `X-Forwarded-Proto`/`X-Forwarded-Host` do proxy |
 | `NODE_ENV` | não | `production` liga o HTTPS |
 | `SSL_CERT_DIR` | com `production` sem proxy | Pasta do certificado HTTPS (ex.: `/etc/letsencrypt/live/seu-dominio.com`) |
 | `TLS` | não | `proxy`: sobe em HTTP mesmo em `production`, com o HTTPS no proxy reverso |
@@ -121,7 +121,7 @@ Ao criar ou alterar uma rota, atualize `web/src/docs/data/endpoints.ts`.
 | POST | `/message/sendBase64/:instanceName` | `{ number, mediaMessage: { base64, mimeType, fileName, caption } }` |
 | POST | `/message/sendAudioBase64/:instanceName` | `{ number, mediaMessage: { base64, fileName, caption } }` |
 | POST | `/chat/whatsappNumbers/:sessionName` | `{ numbers: ["55..."] }`: verifica se o número tem WhatsApp |
-| GET | `/listAllFiles` | Lista as mídias recebidas |
+| GET | `/listAllFiles` | Lista as mídias recebidas, com a URL de cada uma (base: `PUBLIC_URL` ou o host da requisição) |
 | GET | `/media/...` | Arquivos das mídias recebidas |
 | GET | `/events` | Eventos em tempo real (SSE) para o painel |
 | GET | `/chats/:sessionName` | Conversas da conexão, inclusive arquivadas (`?limit=`, padrão 100, até 500) |
@@ -175,4 +175,4 @@ Depois: `certbot --nginx -d whatsappnew.exemplo.com --redirect`.
 
 ## Licença
 
-[MIT](LICENSE): sem garantia de qualquer tipo. As dependências, como a whatsapp-web.js (Apache-2.0), seguem as próprias licenças.
+[MIT](LICENSE): sem garantia de qualquer tipo. A [whatsapp-web.js](https://github.com/pedroslopez/whatsapp-web.js) (Apache-2.0) é usada como dependência npm, sem cópia do código neste projeto; ela e as demais dependências seguem as próprias licenças.

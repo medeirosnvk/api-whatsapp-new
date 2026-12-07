@@ -4,10 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const { getAllFiles } = require("../services/FileServices/getAllFilesService");
-
-const port = process.env.PORT;
-const urlHostIP = process.env.HOST_IP;
-const urlWebhookMedia = `${urlHostIP}:${port}`;
+const { publicBaseUrl } = require("../services/FileServices/publicUrl");
 
 const fileRoutes = express.Router();
 const { MEDIA_DIR: mediaDataPath } = require("../config/paths");
@@ -32,9 +29,10 @@ fileRoutes.get("/listAllFiles", async (req, res) => {
     // Ordenar arquivos por data de modificação (mais recentes primeiro)
     fileStats.sort((a, b) => b.mtime - a.mtime);
 
+    const baseUrl = publicBaseUrl(req);
     const fileUrls = fileStats.map(({ file }) => ({
       fileName: path.basename(file),
-      url: `${urlWebhookMedia}/media${file.replace(mediaDataPath, "").replace(/\\/g, "/")}`,
+      url: `${baseUrl}/media${file.replace(mediaDataPath, "").replace(/\\/g, "/")}`,
     }));
 
     res.json(fileUrls);

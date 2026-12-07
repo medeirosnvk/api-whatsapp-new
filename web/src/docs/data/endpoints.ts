@@ -654,7 +654,8 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
         method: "GET",
         path: "/listAllFiles",
         title: "Listar mídias recebidas",
-        description: "Todos os arquivos recebidos, do mais recente para o mais antigo.",
+        description:
+          "Todos os arquivos recebidos, do mais recente para o mais antigo. A URL usa PUBLIC_URL ou, sem ela, o endereço da requisição (X-Forwarded-Proto e X-Forwarded-Host atrás de proxy).",
         auth: true,
         responses: [
           {

@@ -15,7 +15,7 @@ Um container (Node 20 + Chromium + ffmpeg-static) na rede do proxy Caddy, sem po
 ## Primeira vez
 
 1. DNS: registro A do subdomínio para o IP da VPS.
-2. Na VPS, criar o arquivo de variáveis (`umask 077`) com `API_KEY` (`openssl rand -hex 32`), `HOST_IP=https://whatsapp.seu-dominio.com` e `QR_TIMEOUT_MINUTES=5`.
+2. Na VPS, criar o arquivo de variáveis (`umask 077`) com `API_KEY` (`openssl rand -hex 32`), `PUBLIC_URL=https://whatsapp.seu-dominio.com` e `QR_TIMEOUT_MINUTES=5`.
 3. Copiar o modelo do Caddy para `tenants.d`, ajustar o domínio e rodar `caddy-reload.sh`.
 4. Agendar `deploy/backup.sh` no cron.
 
