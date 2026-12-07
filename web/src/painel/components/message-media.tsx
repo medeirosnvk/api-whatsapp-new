@@ -3,11 +3,12 @@ import { Download, FileText, Loader2, Play, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useApi } from "@/painel/context"
 import type { ChatMessage } from "@/painel/api"
+import { VoicePlayer } from "@/painel/components/voice-player"
 
 type State = { status: "idle" } | { status: "loading" } | { status: "ready"; url: string } | { status: "error"; message: string }
 
 /** Baixa a mídia pela API (com a API key) e entrega uma URL local (blob:). */
-function useMedia(session: string, message: ChatMessage, auto: boolean) {
+export function useMedia(session: string, message: ChatMessage, auto: boolean) {
   const api = useApi()
   const [state, setState] = useState<State>({ status: "idle" })
   const urlRef = useRef<string | null>(null)
@@ -35,7 +36,7 @@ function useMedia(session: string, message: ChatMessage, auto: boolean) {
 }
 
 /** Só baixa quando o elemento aparece na tela. */
-function useVisible<T extends Element>() {
+export function useVisible<T extends Element>() {
   const ref = useRef<T>(null)
   const [visible, setVisible] = useState(false)
 
@@ -142,5 +143,6 @@ function OnDemandMedia({ session, message }: { session: string; message: ChatMes
 
 export function MessageMedia({ session, message }: { session: string; message: ChatMessage }) {
   if (message.type === "image" || message.type === "sticker") return <ImageMedia session={session} message={message} />
+  if (message.type === "audio" || message.type === "ptt") return <VoicePlayer session={session} message={message} />
   return <OnDemandMedia session={session} message={message} />
 }
