@@ -99,8 +99,8 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
           message.type === "sticker"
             ? "px-0 py-0"
             : message.fromMe
-              ? "rounded-tr-sm bg-brand-soft text-foreground shadow-xs"
-              : "rounded-tl-sm border bg-card shadow-xs"
+              ? "bg-brand-soft text-foreground shadow-xs"
+              : "border bg-card shadow-xs"
         )}
       >
         {showAuthor && authorName && <p className="mb-0.5 text-xs font-medium text-sky-600 dark:text-sky-400">{authorName}</p>}
