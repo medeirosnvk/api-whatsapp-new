@@ -33,11 +33,11 @@ const initializeDirectories = async () => {
 
 const loadSessions = async () => {
   if (fs.existsSync(clientDataFile)) {
-    sessions = JSON.parse(fs.readFileSync(clientDataFile, "utf8"));
+    const sessions = JSON.parse(fs.readFileSync(clientDataFile, "utf8"));
     Object.keys(sessions).forEach((instanceName) => {
       sessions[instanceName].connectionState = "disconnected";
     });
-    console.log("Diretório 'media' não existe, criando...");
+    console.log("Estado das sessões em clientData.json reiniciado como 'disconnected'.");
     fs.writeFileSync(clientDataFile, JSON.stringify(sessions, null, 2));
   }
 };

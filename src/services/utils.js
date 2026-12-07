@@ -604,46 +604,6 @@ function parseDadosEmv(props) {
   };
 }
 
-function handleCopyPix() {
-  if (navigator.clipboard) {
-    if (emvContent) {
-      navigator.clipboard
-        .writeText(emvContent)
-        .then(() => {
-          console.log("Valor copiado para a área de transferência:", emvContent);
-          alert(`Valor copiado para a área de transferência: ${emvContent}`);
-        })
-        .catch((error) => {
-          console.error("Erro ao copiar o valor:", error);
-        });
-    } else {
-      console.error("O conteúdo a ser copiado (emvContent) não está definido.");
-    }
-  } else {
-    // Fallback para navegadores que não suportam a API Clipboard
-    const tempTextArea = document.createElement("textarea");
-    tempTextArea.value = emvContent;
-
-    // Adiciona o elemento ao DOM
-    document.body.appendChild(tempTextArea);
-
-    // Seleciona o texto
-    tempTextArea.select();
-
-    try {
-      // Copia o texto para a área de transferência
-      document.execCommand("copy");
-      console.log("Valor copiado para a área de transferência:", emvContent);
-      alert(`Valor copiado para a área de transferência: ${emvContent}`);
-    } catch (error) {
-      console.error("Erro ao copiar o valor:", error);
-    } finally {
-      // Remove o elemento temporário do DOM
-      document.body.removeChild(tempTextArea);
-    }
-  }
-}
-
 async function saveQRCodeImageToLocal(url, idboleto) {
   try {
     if (!url || typeof url !== "string") {
@@ -694,7 +654,6 @@ module.exports = {
   parseDadosImagemBoleto,
   parseDadosImagemQrCode,
   parseDadosEmv,
-  handleCopyPix,
   saveQRCodeImageToLocal,
   formatCodigoBoleto,
   formatCodigoPix,

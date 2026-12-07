@@ -522,16 +522,9 @@ class StateMachine {
           const { parcelasArray, ultimaData } = ultimaDataParcela;
           const ultimaDataFormat = ultimaData.toISOString().slice(0, 10);
 
-          const currentDate = new Date();
           const currentTime = utils.getCurrentTime();
 
-          const newDataBase = currentDate.getDate() + parseInt(plano) * periodicidade;
-          const formattedDate = newDataBase.toString().substring(0, 10);
-
-          const { data: promessas } = await requests.getCredorDividas(iddevedor, formattedDate);
-
           const obj = {
-            promessas,
             ultimaDataVencimento: ultimaData.toISOString().slice(0, 10),
             vencimentosParcelas: parcelasArray,
           };
@@ -643,8 +636,7 @@ class StateMachine {
           const responseRecibo = await requests.postDadosRecibo(parsedData3);
 
           if (responseRecibo && Object.prototype.hasOwnProperty.call(responseRecibo, "error")) {
-            console.error(responseRecibo.error);
-            setErrorMessage("Erro ao receber responseRecibo.");
+            console.error("Erro ao receber responseRecibo:", responseRecibo.error);
             return;
           }
 
@@ -684,7 +676,6 @@ class StateMachine {
             console.error("Erro ao atualizar valores de nossoNum e numDoc: ", {
               updateValoresBoleto,
             });
-            setErro("Erro ao atualizar valores de nossoNum e numDoc.");
             return;
           }
 
@@ -700,7 +691,6 @@ class StateMachine {
 
           if (!responseBoletoContent && !responseQrcodeContent) {
             console.error("Erro ao executar responseBoletoContent ou responseQrcodeContent.");
-            setErro("Erro ao executar responseBoletoContent ou responseQrcodeContent.");
             return;
           }
 

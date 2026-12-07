@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 
 const deleteAllQRCodeImages = () => {
-  const qrCodesDir = path.join(__dirname, "../src/qrcodes");
+  const qrCodesDir = path.join(__dirname, "../../../qrcodes");
 
   if (fs.existsSync(qrCodesDir)) {
     const files = fs.readdirSync(qrCodesDir);

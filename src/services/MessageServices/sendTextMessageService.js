@@ -3,7 +3,7 @@ const sessionManager = require("../../services/sessionsManager");
 const sendTextMessage = async (sessionName, phoneNumber, message) => {
   const session = sessionManager.getSession(sessionName);
 
-  if (!session.client) {
+  if (!session || !session.client) {
     throw new Error(`Sessão ${sessionName} não encontrada.`);
   }
 
