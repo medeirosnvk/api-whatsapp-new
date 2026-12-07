@@ -1,0 +1,90 @@
+export interface Session {
+  sessionName: string
+  connectionState: string
+  info: { pushname?: string; wid?: { user: string } } | null
+}
+
+export interface ChatMessage {
+  id: string
+  chatId: string
+  fromMe: boolean
+  author: string | null
+  body: string
+  type: string
+  timestamp: number
+  hasMedia: boolean
+  mimetype: string | null
+  filename: string | null
+  ack: number
+}
+
+export interface Chat {
+  id: string
+  name: string
+  isGroup: boolean
+  unreadCount: number
+  timestamp: number
+  archived: boolean
+  pinned: boolean
+  lastMessage: ChatMessage | null
+}
+
+export type ServerEvent =
+  | { type: "message"; sessionName: string; message: ChatMessage }
+  | { type: "ack"; sessionName: string; chatId: string; messageId: string; ack: number }
+  | { type: "session"; sessionName: string; state: string }
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export type Api = ReturnType<typeof createApi>
+
+export function createApi(baseUrl: string, apiKey: string) {
+  const url = (path: string) => `${baseUrl}${path}`
+  const headers = (extra: Record<string, string> = {}) => ({ "x-api-key": apiKey, ...extra })
+  const enc = encodeURIComponent
+
+  async function request(path: string, init: RequestInit = {}) {
+    let response: Response
+    try {
+      response = await fetch(url(path), { ...init, headers: headers(init.headers as Record<string, string>) })
+    } catch {
+      throw new ApiError(0, "Não foi possível falar com a API. Confira a URL e se ela está no ar.")
+    }
+
+    if (!response.ok) {
+      const text = await response.text()
+      let message = text || response.statusText
+      try {
+        message = JSON.parse(text).error ?? message
+      } catch {
+        // resposta em texto simples
+      }
+      throw new ApiError(response.status, response.status === 401 ? "API key inválida." : message)
+    }
+
+    return response
+  }
+
+  const json = async <T,>(path: string, init?: RequestInit) => (await request(path, init)).json() as Promise<T>
+  const post = <T,>(path: string, body?: unknown) =>
+    json<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) })
+
+  return {
+    url,
+    headers,
+    sessions: async () => (await json<{ sessions: Session[] }>("/instance/getAllSessions")).sessions,
+    chats: (session: string) => json<Chat[]>(`/chats/${enc(session)}`),
+    messages: (session: string, chatId: string, limit: number) =>
+      json<ChatMessage[]>(`/chats/${enc(session)}/${enc(chatId)}/messages?limit=${limit}`),
+    send: (session: string, chatId: string, text: string) => post<ChatMessage>(`/chats/${enc(session)}/${enc(chatId)}/messages`, { text }),
+    seen: (session: string, chatId: string) => post<{ success: boolean }>(`/chats/${enc(session)}/${enc(chatId)}/seen`),
+    avatar: async (session: string, chatId: string) => (await json<{ url: string | null }>(`/chats/${enc(session)}/${enc(chatId)}/avatar`)).url,
+    media: async (session: string, messageId: string) => (await request(`/chats/${enc(session)}/messages/${enc(messageId)}/media`)).blob(),
+  }
+}
