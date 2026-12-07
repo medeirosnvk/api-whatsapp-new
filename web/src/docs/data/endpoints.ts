@@ -224,6 +224,20 @@ export const groups: EndpointGroup[] = [
         ],
       },
       {
+        id: "instance-delete",
+        method: "DELETE",
+        path: "/instance/:sessionName",
+        title: "Excluir conexão",
+        description:
+          "Exclui a conexão em qualquer estado (conectada, aguardando QR Code ou desconectada): faz logout no WhatsApp quando possível e apaga autenticação, QR Code e registro. É a exclusão usada pelo painel.",
+        auth: true,
+        params: [sessionParam()],
+        responses: [
+          { status: 200, description: "Conexão excluída. Publica o evento session com state removed.", body: { success: true, message: "Sessão desafio43 excluída." } },
+          { status: 404, description: "Não existe conexão com esse nome.", body: { error: "Sessão desafio43 não encontrada." } },
+        ],
+      },
+      {
         id: "instance-logout-all",
         method: "DELETE",
         path: "/instance/logoutAll",

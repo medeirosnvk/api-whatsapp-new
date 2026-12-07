@@ -260,4 +260,22 @@ instanceRoutes.get("/instance/connectionState/:instanceName", async (req, res) =
   }
 });
 
+/**
+ * Exclui a conexão em qualquer estado: logout, navegador, autenticação, QR Code e registro.
+ * Fica por último para não capturar /instance/logoutAll e /instance/clearUnusedSessions.
+ */
+instanceRoutes.delete("/instance/:sessionName", async (req, res) => {
+  const { sessionName } = req.params;
+
+  try {
+    const existed = await disconnectSession(sessionName);
+    if (!existed) {
+      return res.status(404).json({ error: `Sessão ${sessionName} não encontrada.` });
+    }
+    res.json({ success: true, message: `Sessão ${sessionName} excluída.` });
+  } catch (error) {
+    res.status(500).json({ error: `Erro ao excluir a sessão: ${error.message}` });
+  }
+});
+
 module.exports = instanceRoutes;

@@ -3,7 +3,6 @@ import { CheckCircle2, Loader2, QrCode, RefreshCw, Smartphone, TimerOff } from "
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { Settings } from "@/hooks/use-settings"
 import { useEvents } from "@/lib/use-events"
 import type { ServerEvent } from "@/painel/api"
 
@@ -30,15 +29,30 @@ function useCountdown(expiresAt: string | null) {
 }
 
 /** Cria a sessão e mostra o QR Code, atualizado a cada troca, até o celular conectar ou o prazo acabar. */
-export function QrConnect({ settings }: { settings: Settings }) {
-  const [name, setName] = useState("")
-  const [phase, setPhase] = useState<Phase>({ name: "idle" })
+interface QrConnectProps {
+  settings: { baseUrl: string; apiKey: string }
+  /** Chamado quando o celular conecta. */
+  onConnected?: (sessionName: string) => void
+  /** Link para o painel na mensagem de sucesso (a documentação mostra, o painel não). */
+  showPanelLink?: boolean
+  /** Sessão já criada que aguarda leitura: mostra o QR Code dela sem criar outra. */
+  existingSession?: string
+}
+
+export function QrConnect({ settings, onConnected, showPanelLink = true, existingSession }: QrConnectProps) {
+  const [name, setName] = useState(existingSession ?? "")
+  const [phase, setPhase] = useState<Phase>(existingSession ? { name: "waiting", qr: null, expiresAt: null } : { name: "idle" })
   const [qrChanges, setQrChanges] = useState(0)
-  const sessionRef = useRef<string | null>(null)
+  const sessionRef = useRef<string | null>(existingSession ?? null)
   const active = phase.name === "creating" || phase.name === "waiting"
   const headers = { "x-api-key": settings.apiKey }
 
+  const connectedRef = useRef(false)
+
   const markConnected = useCallback(async () => {
+    // Evento e consulta podem avisar juntos: trata uma vez só
+    if (connectedRef.current) return
+    connectedRef.current = true
     let number: string | null = null
     try {
       const response = await fetch(`${settings.baseUrl}/instance/getAllSessions`, { headers: { "x-api-key": settings.apiKey } })
@@ -48,7 +62,8 @@ export function QrConnect({ settings }: { settings: Settings }) {
       // só para exibir o número
     }
     setPhase({ name: "connected", number })
-  }, [settings.baseUrl, settings.apiKey])
+    if (sessionRef.current) onConnected?.(sessionRef.current)
+  }, [settings.baseUrl, settings.apiKey, onConnected])
 
   const showQr = (qr: string, expiresAt: string | null) => {
     setQrChanges((count) => count + 1)
@@ -91,6 +106,7 @@ export function QrConnect({ settings }: { settings: Settings }) {
   const create = async () => {
     const session = name.trim()
     sessionRef.current = session
+    connectedRef.current = false
     setQrChanges(0)
     setPhase({ name: "creating" })
 
@@ -115,6 +131,7 @@ export function QrConnect({ settings }: { settings: Settings }) {
   return (
     <div className="space-y-4">
       <form
+        hidden={Boolean(existingSession) && phase.name !== "expired" && phase.name !== "error"}
         className="flex flex-col gap-3 sm:flex-row sm:items-end"
         onSubmit={(event) => {
           event.preventDefault()
@@ -199,13 +216,15 @@ export function QrConnect({ settings }: { settings: Settings }) {
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
           <div className="space-y-1">
             <p className="font-medium">Sessão {sessionRef.current} conectada{phase.number ? ` ao número +${phase.number}` : ""}.</p>
-            <p className="text-muted-foreground">
-              Ela já pode enviar mensagens e aparece no{" "}
-              <a href="/painel/" className="font-medium text-foreground underline underline-offset-4">
-                painel de atendimento
-              </a>
-              .
-            </p>
+            {showPanelLink && (
+              <p className="text-muted-foreground">
+                Ela já pode enviar mensagens e aparece no{" "}
+                <a href="/painel/" className="font-medium text-foreground underline underline-offset-4">
+                  painel de atendimento
+                </a>
+                .
+              </p>
+            )}
           </div>
         </div>
       )}

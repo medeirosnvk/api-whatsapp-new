@@ -92,6 +92,18 @@ export function createApi(baseUrl: string, apiKey: string) {
     url,
     headers,
     sessions: async () => (await json<{ sessions: Session[] }>("/instance/getAllSessions")).sessions,
+    /** Sessões registradas no clientData.json (inclui as que não estão carregadas). */
+    savedSessions: async () => {
+      try {
+        const list = await json<{ instance: { sessionName: string; connectionState: string; wid?: { user?: string } } }[]>("/instance/fetchAllInstances")
+        return list.map(({ instance }) => instance)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return []
+        throw error
+      }
+    },
+    deleteSession: (session: string) => json<{ success: boolean }>(`/instance/${enc(session)}`, { method: "DELETE" }),
+    restoreSession: (session: string) => post<{ success: boolean }>(`/instance/restore/${enc(session)}`),
     chats: (session: string) => json<Chat[]>(`/chats/${enc(session)}`),
     messages: (session: string, chatId: string, limit: number) =>
       json<ChatMessage[]>(`/chats/${enc(session)}/${enc(chatId)}/messages?limit=${limit}`),
