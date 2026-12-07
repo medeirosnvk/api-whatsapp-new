@@ -1,7 +1,7 @@
 const sessionsManager = require("../../services/sessionsManager");
 const fs = require("fs");
 const path = require("path");
-const StateMachine = require("../../services/InstanceServices/stateMachineService");
+const StateMachine = require("../ChatbotServices/stateMachine");
 
 const clientDataFile = path.join(__dirname, "../../../clientData.json");
 

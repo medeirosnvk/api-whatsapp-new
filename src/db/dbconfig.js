@@ -40,12 +40,20 @@ const createConnection = async (dbConfig) => {
   }
 };
 
-const executeQuery = async (sql, customDbConfig = defaultDbConfig) => {
+/**
+ * Executa uma consulta numa conexão nova e fecha a conexão no fim.
+ * Use "?" no SQL e passe os valores em params: o driver faz o escape (evita SQL injection
+ * e quebras com aspas no texto).
+ * @param {string} sql
+ * @param {Array} [params]
+ * @param {object} [dbConfig]
+ */
+const executeQuery = async (sql, params = [], dbConfig = defaultDbConfig) => {
   let connection;
 
   try {
-    connection = await createConnection(customDbConfig);
-    const [rows, fields] = await connection.execute(sql);
+    connection = await createConnection(dbConfig);
+    const [rows] = await connection.execute(sql, params);
     return rows;
   } catch (error) {
     console.error("Erro ao executar a consulta:", error);
