@@ -1,16 +1,8 @@
-const sessionManager = require("../../services/sessionsManager");
+const { getOpenSession } = require("./whatsappRecipient");
 const { validateAndFormatNumber } = require("./validateNumberService");
 
 const checkWhatsappNumber = async (sessionName, phoneNumber) => {
-  const session = sessionManager.getSession(sessionName);
-
-  if (!session) {
-    throw new Error(`Sessão ${sessionName} não encontrada.`);
-  }
-
-  if (session.connectionState !== "open") {
-    throw new Error(`Sessão ${sessionName} não está conectada. Estado atual: ${session.connectionState}`);
-  }
+  const session = getOpenSession(sessionName);
 
   const formattedNumber = await validateAndFormatNumber(phoneNumber);
   const isRegistered = await session.client.isRegisteredUser(formattedNumber);
