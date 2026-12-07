@@ -61,11 +61,16 @@ const chatMessageExample = {
   mimetype: null,
   filename: null,
   ack: 1,
+  quoted: null,
 }
 
 const sendResponses: ResponseExample[] = [
   { status: 200, description: "Mensagem aceita para envio.", body: { status: "PENDING" } },
-  { status: 400, description: "Campos obrigatórios ausentes (resposta em texto simples, citando os campos).", raw: "instanceName, number, and mediaMessage.base64 are required" },
+  {
+    status: 400,
+    description: "Campos obrigatórios ausentes (resposta em texto simples, citando os campos).",
+    raw: "instanceName, number, and mediaMessage.base64 are required",
+  },
   {
     status: 500,
     description: "Sessão desconectada, número inválido, número sem WhatsApp ou falha no envio.",
@@ -110,7 +115,11 @@ export const groups: EndpointGroup[] = [
         auth: true,
         params: [sessionParam("instanceName")],
         responses: [
-          { status: 200, description: "Estado da sessão: connecting, open, disconnected, auth_failure ou banned.", body: { instanceName: "desafio43", state: "open" } },
+          {
+            status: 200,
+            description: "Estado da sessão: connecting, open, disconnected, auth_failure ou banned.",
+            body: { instanceName: "desafio43", state: "open" },
+          },
           { status: 404, description: "Sessão não encontrada.", body: { error: "Instance not found", instanceName: "desafio43" } },
           { status: 500, description: "Client não inicializado.", body: { error: "Client not initialized", instanceName: "desafio43" } },
         ],
@@ -233,7 +242,11 @@ export const groups: EndpointGroup[] = [
         auth: true,
         params: [sessionParam()],
         responses: [
-          { status: 200, description: "Conexão excluída. Publica o evento session com state removed.", body: { success: true, message: "Sessão desafio43 excluída." } },
+          {
+            status: 200,
+            description: "Conexão excluída. Publica o evento session com state removed.",
+            body: { success: true, message: "Sessão desafio43 excluída." },
+          },
           { status: 404, description: "Não existe conexão com esse nome.", body: { error: "Sessão desafio43 não encontrada." } },
         ],
       },
@@ -267,7 +280,8 @@ export const groups: EndpointGroup[] = [
         method: "DELETE",
         path: "/instance/clearUnusedSessions",
         title: "Apagar sessões não conectadas",
-        description: "Apaga todas as sessões que não estão com estado open, inclusive as que aguardam leitura de QR Code, e pastas de autenticação sem registro.",
+        description:
+          "Apaga todas as sessões que não estão com estado open, inclusive as que aguardam leitura de QR Code, e pastas de autenticação sem registro.",
         auth: true,
         responses: [{ status: 200, description: "Limpeza feita.", body: "Sessões não utilizadas foram removidas com sucesso." }],
       },
@@ -458,17 +472,29 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
         title: "Listar conversas",
         description: "Conversas da conexão, das mais recentes para as mais antigas, com a última mensagem e o número de não lidas.",
         auth: true,
-        params: [
-          sessionParam(),
-          { name: "limit", in: "query", type: "number", required: false, description: "Máximo de conversas (padrão 100, até 500)." },
-        ],
+        params: [sessionParam(), { name: "limit", in: "query", type: "number", required: false, description: "Máximo de conversas (padrão 100, até 500)." }],
         responses: [
           {
             status: 200,
             description: "Conversas.",
-            body: [{ id: "5551999998888@c.us", name: "Maria Silva", isGroup: false, unreadCount: 2, timestamp: 1765025700, archived: false, pinned: false, lastMessage: chatMessageExample }],
+            body: [
+              {
+                id: "5551999998888@c.us",
+                name: "Maria Silva",
+                isGroup: false,
+                unreadCount: 2,
+                timestamp: 1765025700,
+                archived: false,
+                pinned: false,
+                lastMessage: chatMessageExample,
+              },
+            ],
           },
-          { status: 409, description: "Conexão inexistente ou desconectada.", body: { error: "Sessão desafio43 não está conectada. Estado atual: disconnected" } },
+          {
+            status: 409,
+            description: "Conexão inexistente ou desconectada.",
+            body: { error: "Sessão desafio43 não está conectada. Estado atual: disconnected" },
+          },
         ],
       },
       {
@@ -485,6 +511,29 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
         ],
         responses: [
           { status: 200, description: "Mensagens. ack: 0 enviando, 1 enviada, 2 entregue, 3 lida, 4 ouvida.", body: [chatMessageExample] },
+          {
+            status: 200,
+            description:
+              "Em grupo, author é quem enviou e authorName/authorPhone trazem o nome salvo e o telefone. Numa resposta, quoted traz a mensagem citada (stanzaId, participant, body, type, participantName, participantPhone).",
+            body: [
+              {
+                ...chatMessageExample,
+                chatId: "120363000000000000@g.us",
+                author: "123456789012345@lid",
+                authorName: "João Pereira",
+                authorPhone: "5551988887777",
+                body: "Pode ser na sexta",
+                quoted: {
+                  stanzaId: "3EB0C767D26A1D3F4B2A",
+                  participant: "5551999998888@c.us",
+                  body: "Quando fica bom para vocês?",
+                  type: "chat",
+                  participantName: "Maria Silva",
+                  participantPhone: "5551999998888",
+                },
+              },
+            ],
+          },
           { status: 409, description: "Conexão inexistente ou desconectada.", body: { error: "Sessão desafio43 não encontrada." } },
         ],
       },
@@ -499,11 +548,21 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
           sessionParam(),
           { name: "chatId", in: "path", type: "string", required: true, description: "Id da conversa." },
           { name: "text", in: "body", type: "string", required: true, description: "Texto da mensagem." },
-          { name: "quotedMessageId", in: "body", type: "string", required: false, description: "Id da mensagem a responder (ela aparece citada, como no WhatsApp)." },
+          {
+            name: "quotedMessageId",
+            in: "body",
+            type: "string",
+            required: false,
+            description: "Id da mensagem a responder (ela aparece citada, como no WhatsApp).",
+          },
         ],
         body: { text: "Olá Maria, posso te ajudar com a negociação." },
         responses: [
-          { status: 200, description: "Mensagem enviada.", body: { ...chatMessageExample, fromMe: true, body: "Olá Maria, posso te ajudar com a negociação.", ack: 0 } },
+          {
+            status: 200,
+            description: "Mensagem enviada.",
+            body: { ...chatMessageExample, fromMe: true, body: "Olá Maria, posso te ajudar com a negociação.", ack: 0 },
+          },
           { status: 400, description: "text vazio.", body: { error: "text é obrigatório" } },
         ],
       },
@@ -521,7 +580,13 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
           { name: "mimetype", in: "body", type: "string", required: true, description: "Ex.: image/jpeg, video/mp4, audio/ogg, application/pdf." },
           { name: "filename", in: "body", type: "string", required: false, description: "Nome do arquivo (aparece em documentos)." },
           { name: "caption", in: "body", type: "string", required: false, description: "Legenda. Ignorada em figurinha e mensagem de voz." },
-          { name: "quotedMessageId", in: "body", type: "string", required: false, description: "Id da mensagem a responder (ela aparece citada, como no WhatsApp)." },
+          {
+            name: "quotedMessageId",
+            in: "body",
+            type: "string",
+            required: false,
+            description: "Id da mensagem a responder (ela aparece citada, como no WhatsApp).",
+          },
           {
             name: "as",
             in: "body",
@@ -532,10 +597,17 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
         ],
         body: { base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB...", mimetype: "image/png", filename: "comprovante.png", caption: "Segue o comprovante", as: "auto" },
         responses: [
-          { status: 200, description: "Arquivo enviado.", body: { ...chatMessageExample, fromMe: true, type: "image", body: "Segue o comprovante", hasMedia: true, mimetype: "image/png", ack: 0 } },
+          {
+            status: 200,
+            description: "Arquivo enviado.",
+            body: { ...chatMessageExample, fromMe: true, type: "image", body: "Segue o comprovante", hasMedia: true, mimetype: "image/png", ack: 0 },
+          },
           { status: 400, description: "Campos inválidos.", body: { error: "Figurinha precisa ser uma imagem" } },
         ],
-        notes: ["Limite de 50 MB por requisição (o base64 é cerca de 33% maior que o arquivo). Figurinha de vídeo não é suportada."],
+        notes: [
+          "Limite de 50 MB por requisição (o base64 é cerca de 33% maior que o arquivo). Figurinha de vídeo não é suportada.",
+          "Em as: voice, áudio que não é OGG/Opus (ex.: webm gravado no navegador) é convertido pela API com ffmpeg e chega como mensagem de voz.",
+        ],
       },
       {
         id: "chats-seen",
@@ -585,7 +657,11 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
         description: "Todos os arquivos recebidos, do mais recente para o mais antigo.",
         auth: true,
         responses: [
-          { status: 200, description: "Arquivos e URLs.", body: [{ fileName: "1765025700000.jpeg", url: "https://whatsapp.cobrance.online:3000/media/99998888/1765025700000.jpeg" }] },
+          {
+            status: 200,
+            description: "Arquivos e URLs.",
+            body: [{ fileName: "1765025700000.jpeg", url: "https://whatsapp.cobrance.online:3000/media/99998888/1765025700000.jpeg" }],
+          },
           { status: 400, description: "A pasta de mídias não existe.", body: { error: "Diretório ... não existe" } },
         ],
       },
