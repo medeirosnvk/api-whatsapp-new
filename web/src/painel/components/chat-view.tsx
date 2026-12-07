@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Chat, ChatMessage, MediaMode } from "@/painel/api"
 import { AttachmentDialog } from "@/painel/components/attachment-dialog"
-import { formatDay, formatPhone, hiddenTypes, isSameDay, previewText, stanzaOf } from "@/painel/format"
+import { contactLabel, formatDay, formatPhone, hiddenTypes, isSameDay, previewText, stanzaOf } from "@/painel/format"
 import { ChatAvatar } from "@/painel/components/chat-avatar"
 import { MessageBubble, QuotePreview } from "@/painel/components/message-bubble"
 
@@ -173,10 +173,10 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
     setReplyTo(null)
   }, [chat.id])
 
-  const contactName = (id: string | null) => (id ? (formatPhone(id) ?? id.split("@")[0]) : "Contato")
 
   /** Nome de quem escreveu a mensagem, como aparece na citação. */
-  const authorOf = (message: ChatMessage) => (message.fromMe ? "Você" : chat.isGroup ? contactName(message.author) : chat.name)
+  const authorOf = (message: ChatMessage) =>
+    message.fromMe ? "Você" : chat.isGroup ? contactLabel(message.author, message.authorName, message.authorPhone) : chat.name
 
   /** Autor da mensagem citada: pela original, se carregada; senão pelo participante da citação. */
   const quotedAuthor = (message: ChatMessage) => {
@@ -188,7 +188,7 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
       const fromContact = !quoted.participant || quoted.participant === chat.id
       return fromContact ? { name: chat.name, fromMe: false } : { name: "Você", fromMe: true }
     }
-    return { name: contactName(quoted.participant), fromMe: false }
+    return { name: contactLabel(quoted.participant, quoted.participantName, quoted.participantPhone), fromMe: false }
   }
 
   const goToQuoted = (stanzaId: string) => {
@@ -349,7 +349,7 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
                     session={session}
                     message={message}
                     showAuthor={showAuthor}
-                    authorName={message.author ? (formatPhone(message.author) ?? message.author.split("@")[0]) : undefined}
+                    authorName={message.author ? contactLabel(message.author, message.authorName, message.authorPhone) : undefined}
                     quotedAuthor={quotedAuthor(message)}
                     canReply={sessionOpen}
                     highlighted={highlight === stanzaOf(message.id)}
