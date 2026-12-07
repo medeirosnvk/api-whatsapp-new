@@ -1,6 +1,8 @@
-# api-whatsapp-new
+# WhatsappNew
 
-API HTTP da Cobrance para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e atender as conversas por um painel web.
+<img src="web/public/favicon.svg" width="56" alt="" />
+
+WhatsappNew é a API HTTP da Cobrance para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)), enviar mensagens e atender as conversas por um painel web.
 
 ## Requisitos
 

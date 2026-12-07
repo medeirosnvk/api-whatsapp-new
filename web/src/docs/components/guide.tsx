@@ -27,7 +27,7 @@ export function Guide({ settings }: { settings: Settings }) {
     <div className="space-y-12">
       <Section id="inicio" title="Visão geral">
         <p className="leading-relaxed text-muted-foreground">
-          API da Cobrance para conectar números de WhatsApp, enviar mensagens de texto e mídia e atender as conversas pelo painel. Cada número conectado é uma <strong className="text-foreground">sessão</strong> (ou instância), identificada por um nome
+          O WhatsappNew é a API da Cobrance para conectar números de WhatsApp, enviar mensagens de texto e mídia e atender as conversas pelo painel. Cada número conectado é uma <strong className="text-foreground">sessão</strong> (ou instância), identificada por um nome
           escolhido na criação.
         </p>
         <Card>

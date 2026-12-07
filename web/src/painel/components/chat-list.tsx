@@ -56,13 +56,13 @@ export function ChatList({ session, chats, error, selectedId, onSelect, onRetry 
             <TabsTrigger value="all">Todas</TabsTrigger>
             <TabsTrigger value="unread">
               Não lidas
-              {unreadTotal > 0 && <span className="ml-1 rounded-full bg-emerald-500 px-1.5 text-[10px] leading-4 text-white">{unreadTotal}</span>}
+              {unreadTotal > 0 && <span className="ml-1 rounded-full bg-spark px-1.5 text-[10px] font-semibold leading-4 text-spark-ink">{unreadTotal}</span>}
             </TabsTrigger>
             <TabsTrigger value="groups">Grupos</TabsTrigger>
             <TabsTrigger value="archived" aria-label="Arquivadas" title="Arquivadas">
               <Archive />
               {archivedTotal > 0 && (
-                <span className={archivedUnread > 0 ? "ml-0.5 rounded-full bg-emerald-500 px-1.5 text-[10px] leading-4 text-white" : "ml-0.5 text-[10px]"}>
+                <span className={archivedUnread > 0 ? "ml-0.5 rounded-full bg-spark px-1.5 text-[10px] font-semibold leading-4 text-spark-ink" : "ml-0.5 text-[10px]"}>
                   {archivedUnread > 0 ? archivedUnread : archivedTotal}
                 </span>
               )}
@@ -116,7 +116,7 @@ export function ChatList({ session, chats, error, selectedId, onSelect, onRetry 
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
                   <span className="truncate text-sm font-medium">{chat.name || formatPhone(chat.id)}</span>
-                  <span className={cn("ml-auto shrink-0 text-[11px]", chat.unreadCount > 0 ? "font-medium text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
+                  <span className={cn("ml-auto shrink-0 text-[11px]", chat.unreadCount > 0 ? "font-medium text-foreground" : "text-muted-foreground")}>
                     {formatListTime(chat.timestamp)}
                   </span>
                 </div>
@@ -124,7 +124,7 @@ export function ChatList({ session, chats, error, selectedId, onSelect, onRetry 
                   {last?.fromMe && <AckIcon ack={last.ack} className="text-muted-foreground" />}
                   <span className="truncate text-xs text-muted-foreground">{previewText(last)}</span>
                   {chat.unreadCount > 0 && (
-                    <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold text-white">
+                    <span className="ml-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-spark px-1.5 text-[10px] font-semibold text-spark-ink">
                       {chat.unreadCount}
                     </span>
                   )}
