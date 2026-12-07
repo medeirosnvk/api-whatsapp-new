@@ -72,6 +72,9 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
   const replyable = canReply && message.type !== "revoked"
   // Áudio sem legenda: a hora fica na linha do tempo do player (como no WhatsApp), sem linha extra
   const inlineTime = (message.type === "ptt" || message.type === "audio") && !caption
+  // Foto e vídeo: o balão tem a largura da mídia (a legenda quebra embaixo) e margem fina, como no WhatsApp
+  const visual = message.hasMedia && (message.type === "image" || message.type === "video")
+  const timeOverMedia = visual && !caption
 
   const replyButton = replyable && (
     <button
@@ -95,6 +98,7 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
       <div
         className={cn(
           "relative max-w-[85%] rounded-xl px-3 py-2 text-sm transition-shadow sm:max-w-[70%]",
+          visual && "w-80 p-1",
           highlighted && "ring-2 ring-spark ring-offset-2 ring-offset-background",
           message.type === "sticker"
             ? "px-0 py-0"
@@ -103,7 +107,7 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
               : "border bg-card shadow-xs"
         )}
       >
-        {showAuthor && authorName && <p className="mb-0.5 text-xs font-medium text-sky-600 dark:text-sky-400">{authorName}</p>}
+        {showAuthor && authorName && <p className={cn("mb-0.5 text-xs font-medium text-sky-600 dark:text-sky-400", visual && "px-2 pt-1")}>{authorName}</p>}
 
         {quoted && (
           <QuotePreview
@@ -116,17 +120,21 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
         )}
 
         {message.hasMedia && (
-          <div className={inlineTime ? undefined : "mb-1"}>
+          <div className={inlineTime || timeOverMedia ? undefined : "mb-1"}>
             <MessageMedia session={session} message={message} />
           </div>
         )}
 
-        {special ? <Special message={message} /> : caption && <p className="break-words whitespace-pre-wrap">{caption}</p>}
+        {special ? <Special message={message} /> : caption && <p className={cn("break-words whitespace-pre-wrap", visual && "px-2 pt-0.5")}>{caption}</p>}
 
         <span
           className={cn(
             "flex items-center gap-1 text-[10px] text-muted-foreground",
-            inlineTime ? "absolute right-3 bottom-[9px]" : "float-right mt-1 ml-3 translate-y-1",
+            inlineTime
+              ? "absolute right-3 bottom-[9px]"
+              : timeOverMedia
+                ? "pointer-events-none absolute right-2.5 bottom-2.5 rounded-full bg-black/45 px-1.5 py-0.5 text-white"
+                : cn("float-right mt-1 ml-3 translate-y-1", visual && "mr-2 mb-1"),
             message.type === "sticker" && "rounded-full bg-background/80 px-1.5 py-0.5"
           )}
         >
