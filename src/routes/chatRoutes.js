@@ -129,6 +129,7 @@ chatRoutes.get("/chats/:sessionName/:chatId/messages", async (req, res) => {
 /** Envia texto na conversa (atendimento humano pelo painel). */
 chatRoutes.post("/chats/:sessionName/:chatId/messages", async (req, res) => {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+  const quotedMessageId = typeof req.body?.quotedMessageId === "string" ? req.body.quotedMessageId : undefined;
 
   if (!text) {
     return res.status(400).json({ error: "text é obrigatório" });
@@ -136,7 +137,7 @@ chatRoutes.post("/chats/:sessionName/:chatId/messages", async (req, res) => {
 
   try {
     const { client } = getOpenSession(req.params.sessionName);
-    const message = await client.sendMessage(req.params.chatId, text);
+    const message = await client.sendMessage(req.params.chatId, text, { quotedMessageId });
     res.json(serializeMessage(message));
   } catch (error) {
     handleError(res, error);
@@ -151,6 +152,7 @@ const MEDIA_MODES = new Set(["auto", "document", "sticker", "voice"]);
  */
 chatRoutes.post("/chats/:sessionName/:chatId/media", async (req, res) => {
   const { base64, mimetype, filename, caption } = req.body ?? {};
+  const quotedMessageId = typeof req.body?.quotedMessageId === "string" ? req.body.quotedMessageId : undefined;
   const mode = req.body?.as ?? "auto";
 
   if (typeof base64 !== "string" || !base64 || typeof mimetype !== "string" || !mimetype) {
@@ -178,6 +180,7 @@ chatRoutes.post("/chats/:sessionName/:chatId/media", async (req, res) => {
       sendMediaAsSticker: mode === "sticker",
       sendAudioAsVoice: mode === "voice",
       stickerAuthor: mode === "sticker" ? "Cobrance" : undefined,
+      quotedMessageId,
     });
 
     res.json(serializeMessage(message));

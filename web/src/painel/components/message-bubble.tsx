@@ -1,7 +1,7 @@
-import { Ban, Check, CheckCheck, Clock, MapPin, Phone, TriangleAlert, UserRound } from "lucide-react"
+import { Ban, Check, CheckCheck, Clock, MapPin, Phone, Reply, TriangleAlert, UserRound } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ChatMessage } from "@/painel/api"
-import { captionOf, formatTime } from "@/painel/format"
+import { captionOf, formatTime, previewText, stanzaOf } from "@/painel/format"
 import { MessageMedia } from "@/painel/components/message-media"
 
 export function AckIcon({ ack, className }: { ack: number; className?: string }) {
@@ -32,22 +32,68 @@ function Special({ message }: { message: ChatMessage }) {
   )
 }
 
+/** Trecho citado dentro do balão (ou no campo de resposta). Clicar leva até a original. */
+export function QuotePreview({ author, text, fromMe, onClick, className }: { author: string; text: string; fromMe: boolean; onClick?: () => void; className?: string }) {
+  const Tag = onClick ? "button" : "div"
+  return (
+    <Tag
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cn(
+        "block w-full min-w-0 rounded-md border-l-4 bg-black/5 px-2 py-1 text-left text-xs dark:bg-white/10",
+        fromMe ? "border-emerald-500" : "border-sky-500",
+        onClick && "cursor-pointer hover:bg-black/10 dark:hover:bg-white/15",
+        className
+      )}
+    >
+      <span className={cn("block font-medium", fromMe ? "text-emerald-700 dark:text-emerald-400" : "text-sky-700 dark:text-sky-400")}>{author}</span>
+      <span className="line-clamp-2 break-words whitespace-pre-wrap text-muted-foreground">{text || "Mensagem"}</span>
+    </Tag>
+  )
+}
+
 interface Props {
   session: string
   message: ChatMessage
   showAuthor: boolean
   authorName?: string
+  /** Autor da mensagem citada e se ela é minha (resolvido pela conversa). */
+  quotedAuthor?: { name: string; fromMe: boolean }
+  canReply: boolean
+  highlighted?: boolean
+  onReply: (message: ChatMessage) => void
+  onQuoteClick: (stanzaId: string) => void
 }
 
-export function MessageBubble({ session, message, showAuthor, authorName }: Props) {
+export function MessageBubble({ session, message, showAuthor, authorName, quotedAuthor, canReply, highlighted, onReply, onQuoteClick }: Props) {
   const caption = captionOf(message)
   const special = ["location", "call_log", "revoked", "vcard", "multi_vcard"].includes(message.type)
+  const quoted = message.quoted
+  const replyable = canReply && message.type !== "revoked"
+
+  const replyButton = replyable && (
+    <button
+      type="button"
+      onClick={() => onReply(message)}
+      aria-label="Responder"
+      title="Responder"
+      className="self-center rounded-full p-1.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background hover:text-foreground focus-visible:opacity-100 max-md:opacity-60"
+    >
+      <Reply className="size-4" />
+    </button>
+  )
 
   return (
-    <div className={cn("flex", message.fromMe ? "justify-end" : "justify-start")}>
+    <div
+      data-stanza={stanzaOf(message.id)}
+      onDoubleClick={() => replyable && onReply(message)}
+      className={cn("group flex items-end gap-1", message.fromMe ? "justify-end" : "justify-start")}
+    >
+      {message.fromMe && replyButton}
       <div
         className={cn(
-          "relative max-w-[85%] rounded-xl px-3 py-2 text-sm sm:max-w-[70%]",
+          "relative max-w-[85%] rounded-xl px-3 py-2 text-sm transition-shadow sm:max-w-[70%]",
+          highlighted && "ring-2 ring-amber-400 ring-offset-2 ring-offset-background",
           message.type === "sticker"
             ? "px-0 py-0"
             : message.fromMe
@@ -56,6 +102,16 @@ export function MessageBubble({ session, message, showAuthor, authorName }: Prop
         )}
       >
         {showAuthor && authorName && <p className="mb-0.5 text-xs font-medium text-sky-600 dark:text-sky-400">{authorName}</p>}
+
+        {quoted && (
+          <QuotePreview
+            className={cn("mb-1", message.type === "sticker" && "mb-1.5")}
+            author={quotedAuthor?.name ?? "Mensagem"}
+            fromMe={quotedAuthor?.fromMe ?? false}
+            text={previewText({ ...message, ...quoted, id: "", hasMedia: quoted.type !== "chat" } as ChatMessage)}
+            onClick={quoted.stanzaId ? () => onQuoteClick(quoted.stanzaId!) : undefined}
+          />
+        )}
 
         {message.hasMedia && (
           <div className="mb-1">
@@ -75,6 +131,7 @@ export function MessageBubble({ session, message, showAuthor, authorName }: Prop
           {message.fromMe && <AckIcon ack={message.ack} />}
         </span>
       </div>
+      {!message.fromMe && replyButton}
     </div>
   )
 }

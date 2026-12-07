@@ -1,14 +1,15 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { ArrowLeft, ArrowUp, FileText, Image as ImageIcon, Loader2, Mic, Paperclip, RefreshCw, SendHorizontal, Sticker, Upload } from "lucide-react"
+import { toast } from "sonner"
+import { ArrowLeft, ArrowUp, FileText, Image as ImageIcon, Loader2, Mic, Paperclip, RefreshCw, SendHorizontal, Sticker, Upload, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Chat, ChatMessage, MediaMode } from "@/painel/api"
 import { AttachmentDialog } from "@/painel/components/attachment-dialog"
-import { formatDay, formatPhone, hiddenTypes, isSameDay } from "@/painel/format"
+import { formatDay, formatPhone, hiddenTypes, isSameDay, previewText, stanzaOf } from "@/painel/format"
 import { ChatAvatar } from "@/painel/components/chat-avatar"
-import { MessageBubble } from "@/painel/components/message-bubble"
+import { MessageBubble, QuotePreview } from "@/painel/components/message-bubble"
 
 interface Props {
   session: string
@@ -20,8 +21,8 @@ interface Props {
   canLoadMore: boolean
   onLoadMore: () => void
   onRefresh: () => void
-  onSend: (text: string) => Promise<void>
-  onSendFiles: (files: File[], mode: MediaMode, caption: string) => Promise<void>
+  onSend: (text: string, quotedMessageId?: string) => Promise<void>
+  onSendFiles: (files: File[], mode: MediaMode, caption: string, quotedMessageId?: string) => Promise<void>
   onBack: () => void
 }
 
@@ -34,12 +35,25 @@ const attachOptions: { mode: MediaMode; label: string; accept: string; icon: typ
   { mode: "voice", label: "Mensagem de voz", accept: "audio/*", icon: Mic },
 ]
 
-function Composer({ disabled, onSend, onAttach }: { disabled: boolean; onSend: (text: string) => Promise<void>; onAttach: (pending: Pending) => void }) {
+interface ComposerProps {
+  disabled: boolean
+  replyTo: { message: ChatMessage; author: string } | null
+  onCancelReply: () => void
+  onSend: (text: string) => Promise<void>
+  onAttach: (pending: Pending) => void
+}
+
+function Composer({ disabled, replyTo, onCancelReply, onSend, onAttach }: ComposerProps) {
   const [text, setText] = useState("")
   const [sending, setSending] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const modeRef = useRef<MediaMode>("auto")
+
+  // Escolheu responder: foca o campo
+  useEffect(() => {
+    if (replyTo) ref.current?.focus()
+  }, [replyTo])
 
   const pick = (mode: MediaMode, accept: string) => {
     modeRef.current = mode
@@ -64,70 +78,87 @@ function Composer({ disabled, onSend, onAttach }: { disabled: boolean; onSend: (
   }
 
   return (
-    <form
-      className="flex items-end gap-2 border-t bg-background p-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        submit()
-      }}
-    >
-      <input
-        ref={fileRef}
-        type="file"
-        hidden
-        onChange={(event) => {
-          const files = Array.from(event.target.files ?? [])
-          if (files.length) onAttach({ files, mode: modeRef.current })
-        }}
-      />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" disabled={disabled} aria-label="Anexar">
-            <Paperclip />
+    <div className="border-t bg-background">
+      {replyTo && (
+        <div className="flex items-center gap-2 px-3 pt-3">
+          <QuotePreview className="flex-1" author={`Respondendo a ${replyTo.author}`} fromMe={replyTo.message.fromMe} text={previewText(replyTo.message)} />
+          <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={onCancelReply} aria-label="Cancelar resposta">
+            <X />
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" side="top" className="w-48">
-          {attachOptions.map(({ mode, label, accept, icon: Icon }) => (
-            <DropdownMenuItem key={mode} onSelect={() => pick(mode, accept)}>
-              <Icon /> {label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Textarea
-        ref={ref}
-        onPaste={(event) => {
-          // Colar imagem (print) abre a prévia de envio
-          const files = Array.from(event.clipboardData.files)
-          if (files.length && !disabled) {
-            event.preventDefault()
-            onAttach({ files, mode: "auto" })
-          }
+        </div>
+      )}
+      <form
+        className="flex items-end gap-2 p-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit()
         }}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault()
-            submit()
-          }
-        }}
-        placeholder={disabled ? "Conexão desconectada" : "Digite uma mensagem (Enter envia, Shift+Enter quebra linha)"}
-        disabled={disabled}
-        rows={1}
-        className="max-h-40 min-h-10 resize-none"
-        aria-label="Mensagem"
-      />
-      <Button type="submit" size="icon" className="size-10 shrink-0" disabled={disabled || sending || !text.trim()} aria-label="Enviar">
-        {sending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
-      </Button>
-    </form>
+      >
+        <input
+          ref={fileRef}
+          type="file"
+          hidden
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? [])
+            if (files.length) onAttach({ files, mode: modeRef.current })
+          }}
+        />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0" disabled={disabled} aria-label="Anexar">
+              <Paperclip />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side="top" className="w-48">
+            {attachOptions.map(({ mode, label, accept, icon: Icon }) => (
+              <DropdownMenuItem key={mode} onSelect={() => pick(mode, accept)}>
+                <Icon /> {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Textarea
+          ref={ref}
+          onPaste={(event) => {
+            // Colar imagem (print) abre a prévia de envio
+            const files = Array.from(event.clipboardData.files)
+            if (files.length && !disabled) {
+              event.preventDefault()
+              onAttach({ files, mode: "auto" })
+            }
+          }}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && replyTo) {
+              event.preventDefault()
+              onCancelReply()
+              return
+            }
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              submit()
+            }
+          }}
+          placeholder={disabled ? "Conexão desconectada" : "Digite uma mensagem (Enter envia, Shift+Enter quebra linha)"}
+          disabled={disabled}
+          rows={1}
+          className="max-h-40 min-h-10 resize-none"
+          aria-label="Mensagem"
+        />
+        <Button type="submit" size="icon" className="size-10 shrink-0" disabled={disabled || sending || !text.trim()} aria-label="Enviar">
+          {sending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
+        </Button>
+      </form>
+    </div>
   )
 }
 
 export function ChatView({ session, sessionOpen, chat, messages, error, loadingMore, canLoadMore, onLoadMore, onRefresh, onSend, onSendFiles, onBack }: Props) {
   const [pending, setPending] = useState<Pending | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
+  const [highlight, setHighlight] = useState<string | null>(null)
   const dragDepth = useRef(0)
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -136,10 +167,45 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
   const phone = formatPhone(chat.id)
   const visible = (messages ?? []).filter((message) => !hiddenTypes.has(message.type))
 
-  // Ao abrir a conversa, vai para o fim
+  // Ao abrir a conversa, vai para o fim e descarta a resposta pendente
   useEffect(() => {
     nearBottom.current = true
+    setReplyTo(null)
   }, [chat.id])
+
+  const contactName = (id: string | null) => (id ? (formatPhone(id) ?? id.split("@")[0]) : "Contato")
+
+  /** Nome de quem escreveu a mensagem, como aparece na citação. */
+  const authorOf = (message: ChatMessage) => (message.fromMe ? "Você" : chat.isGroup ? contactName(message.author) : chat.name)
+
+  /** Autor da mensagem citada: pela original, se carregada; senão pelo participante da citação. */
+  const quotedAuthor = (message: ChatMessage) => {
+    const quoted = message.quoted
+    if (!quoted) return undefined
+    const original = quoted.stanzaId ? visible.find((item) => stanzaOf(item.id) === quoted.stanzaId) : undefined
+    if (original) return { name: authorOf(original), fromMe: original.fromMe }
+    if (!chat.isGroup) {
+      const fromContact = !quoted.participant || quoted.participant === chat.id
+      return fromContact ? { name: chat.name, fromMe: false } : { name: "Você", fromMe: true }
+    }
+    return { name: contactName(quoted.participant), fromMe: false }
+  }
+
+  const goToQuoted = (stanzaId: string) => {
+    const element = scrollRef.current?.querySelector<HTMLElement>(`[data-stanza="${CSS.escape(stanzaId)}"]`)
+    if (!element) {
+      toast.info('A mensagem original não está carregada. Use "Carregar mensagens anteriores".')
+      return
+    }
+    element.scrollIntoView({ behavior: "smooth", block: "center" })
+    setHighlight(stanzaId)
+    window.setTimeout(() => setHighlight((current) => (current === stanzaId ? null : current)), 1600)
+  }
+
+  const send = async (text: string) => {
+    await onSend(text, replyTo?.id)
+    setReplyTo(null)
+  }
 
   useLayoutEffect(() => {
     const element = scrollRef.current
@@ -165,6 +231,8 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
       if (nearBottom.current && previousHeight.current === null) element.scrollTop = element.scrollHeight
     })
     observer.observe(content)
+    // A barra de resposta reduz a área da conversa
+    observer.observe(element)
     return () => observer.disconnect()
   }, [messages === null])
 
@@ -211,8 +279,9 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
           initialMode={pending.mode}
           onCancel={() => setPending(null)}
           onSend={async (files, mode, caption) => {
-            await onSendFiles(files, mode, caption)
+            await onSendFiles(files, mode, caption, replyTo?.id)
             setPending(null)
+            setReplyTo(null)
           }}
         />
       )}
@@ -281,6 +350,11 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
                     message={message}
                     showAuthor={showAuthor}
                     authorName={message.author ? (formatPhone(message.author) ?? message.author.split("@")[0]) : undefined}
+                    quotedAuthor={quotedAuthor(message)}
+                    canReply={sessionOpen}
+                    highlighted={highlight === stanzaOf(message.id)}
+                    onReply={setReplyTo}
+                    onQuoteClick={goToQuoted}
                   />
                 </Fragment>
               )
@@ -289,7 +363,13 @@ export function ChatView({ session, sessionOpen, chat, messages, error, loadingM
         )}
       </div>
 
-      <Composer disabled={!sessionOpen} onSend={onSend} onAttach={setPending} />
+      <Composer
+        disabled={!sessionOpen}
+        replyTo={replyTo ? { message: replyTo, author: authorOf(replyTo) } : null}
+        onCancelReply={() => setReplyTo(null)}
+        onSend={send}
+        onAttach={setPending}
+      />
     </div>
   )
 }

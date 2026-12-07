@@ -499,6 +499,7 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
           sessionParam(),
           { name: "chatId", in: "path", type: "string", required: true, description: "Id da conversa." },
           { name: "text", in: "body", type: "string", required: true, description: "Texto da mensagem." },
+          { name: "quotedMessageId", in: "body", type: "string", required: false, description: "Id da mensagem a responder (ela aparece citada, como no WhatsApp)." },
         ],
         body: { text: "Olá Maria, posso te ajudar com a negociação." },
         responses: [
@@ -520,6 +521,7 @@ data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","e
           { name: "mimetype", in: "body", type: "string", required: true, description: "Ex.: image/jpeg, video/mp4, audio/ogg, application/pdf." },
           { name: "filename", in: "body", type: "string", required: false, description: "Nome do arquivo (aparece em documentos)." },
           { name: "caption", in: "body", type: "string", required: false, description: "Legenda. Ignorada em figurinha e mensagem de voz." },
+          { name: "quotedMessageId", in: "body", type: "string", required: false, description: "Id da mensagem a responder (ela aparece citada, como no WhatsApp)." },
           {
             name: "as",
             in: "body",
