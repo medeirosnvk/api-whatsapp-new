@@ -61,14 +61,12 @@ export function VoicePlayer({ session, message }: { session: string; message: Ch
 function PlayerShell({ message, loading }: { message: ChatMessage; loading?: boolean }) {
   const wave = useMemo(() => fallbackWave(message.id), [message.id])
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-0.5">
       <span className="flex size-9 shrink-0 items-center justify-center text-muted-foreground">
         {loading ? <Loader2 className="size-5 animate-spin" /> : <Play className="size-5 fill-current" />}
       </span>
-      <div className="min-w-0 flex-1">
-        <Wave wave={wave} progress={0} muted />
-        <div className="mt-1 h-4" />
-      </div>
+      <Wave wave={wave} progress={0} muted />
+      <div className="col-start-2 h-4" />
     </div>
   )
 }
@@ -158,7 +156,8 @@ function LoadedPlayer({ session, message }: { session: string; message: ChatMess
   const progress = duration ? current / duration : 0
 
   return (
-    <div className="flex items-center gap-2.5">
+    // Linha de cima: tocar, ondas e velocidade, centralizados pelas ondas. Embaixo: o tempo.
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5">
       <audio
         ref={audioRef}
         src={state.url}
@@ -188,7 +187,7 @@ function LoadedPlayer({ session, message }: { session: string; message: ChatMess
         {isPlaying ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}
       </button>
 
-      <div className="min-w-0 flex-1">
+      <div className={started ? undefined : "col-span-2"}>
         <div
           ref={trackRef}
           role="slider"
@@ -219,23 +218,22 @@ function LoadedPlayer({ session, message }: { session: string; message: ChatMess
             style={{ left: `${progress * 100}%` }}
           />
         </div>
-        <div className="mt-1 flex h-4 items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
-          {message.type === "ptt" && <Mic className="size-3" />}
-          {clock(started ? current : duration)}
-        </div>
       </div>
 
-      <div className="mt-1.5 flex shrink-0 self-start empty:hidden">
-        {started && (
-          <button
-            type="button"
-            onClick={cycleSpeed}
-            className="shrink-0 rounded-full bg-foreground/80 px-2 py-0.5 text-xs font-semibold text-background tabular-nums transition-colors hover:bg-foreground"
-            aria-label={`Velocidade ${speedLabel(speed)}. Alterar`}
-          >
-            {speedLabel(speed)}
-          </button>
-        )}
+      {started && (
+        <button
+          type="button"
+          onClick={cycleSpeed}
+          className="shrink-0 rounded-full bg-foreground/80 px-2 py-0.5 text-xs font-semibold text-background tabular-nums transition-colors hover:bg-foreground"
+          aria-label={`Velocidade ${speedLabel(speed)}. Alterar`}
+        >
+          {speedLabel(speed)}
+        </button>
+      )}
+
+      <div className="col-start-2 col-end-4 flex h-4 items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
+        {message.type === "ptt" && <Mic className="size-3" />}
+        {clock(started ? current : duration)}
       </div>
     </div>
   )
