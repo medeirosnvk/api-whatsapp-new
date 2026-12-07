@@ -1,7 +1,6 @@
 const sessionsManager = require("../../services/sessionsManager");
 const fs = require("fs");
 const path = require("path");
-const StateMachine = require("../ChatbotServices/stateMachine");
 
 const clientDataFile = path.join(__dirname, "../../../clientData.json");
 
@@ -52,7 +51,6 @@ const disconnectSession = async (sessionName) => {
       await session.client.destroy();
       sessionsManager.removeSession(sessionName);
 
-      StateMachine.deleteStateMachine(sessionName);
       console.log(`Sessão ${sessionName} removida da memória com sucesso.`);
 
       // Remover a sessão do arquivo clientData.json

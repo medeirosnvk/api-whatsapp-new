@@ -2,8 +2,6 @@ require("dotenv").config();
 const { Client, LocalAuth } = require("whatsapp-web.js");
 const { saveQRCodeImage } = require("./saveQRCodeImageService");
 const fs = require("fs");
-const StateMachine = require("../ChatbotServices/stateMachine");
-const { processChatbotMessage } = require("../ChatbotServices/processChatbotMessage");
 const axios = require("axios");
 const path = require("path");
 const saveClientDataService = require("../../services/InstanceServices/saveClientDataService");
@@ -11,13 +9,13 @@ const sessionsManager = require("../../services/sessionsManager");
 const qrcode = require("qrcode-terminal");
 const utils = require("../utils");
 const { exec } = require("child_process");
-const { executeQuery } = require("../../db/dbconfig");
 
 const sessionsInProgress = new Set();
 
 const port = process.env.PORT;
 const urlHostIP = process.env.HOST_IP;
 const urlWebhookMedia = `${urlHostIP}:${port}`;
+const urlWebhook = process.env.WEBHOOK_URL;
 
 const createSession = async (sessionName) => {
   const session = sessionsManager.getSession(sessionName);
@@ -108,9 +106,6 @@ const createSession = async (sessionName) => {
 
         console.log(`Sessão ${sessionName} foi salva como 'open' no sessionsManager.`);
         console.log(`Sessão ${sessionName} está pronta!`);
-
-        // Configuração da máquina de estado
-        new StateMachine(client, sessionName);
       } catch (error) {
         console.error(`Erro ao configurar a sessão "${sessionName}":`, error);
         sessionsManager.removeSession(sessionName);
@@ -174,12 +169,6 @@ const createSession = async (sessionName) => {
 
         console.log(`Sessão ${sessionName} recebeu a mensagem: ${message.body} de ${message.from} no horário ${new Date()}`);
 
-        // Busca no banco a urlWebhook e se o bot esta ativo ou nao
-        const responseStatusUrlWebhook = await executeQuery("SELECT webhook, ativa_bot FROM codechat_hosts ch WHERE nome = ?", [urlWebhookMedia]);
-
-        const { webhook, ativa_bot } = responseStatusUrlWebhook[0] || {};
-        const urlWebhookResponse = webhook;
-
         const fromPhoneNumber = utils.formatPhoneNumber(message.from);
         console.log(`Numero atual - ${message.from} e Numero formatado - ${fromPhoneNumber}`);
 
@@ -214,12 +203,12 @@ const createSession = async (sessionName) => {
           }
         }
 
-        // Tentar enviar os dados para o webhook
-        if (!urlWebhookResponse) {
-          console.warn(`Webhook não configurado em codechat_hosts para ${urlWebhookMedia}. Mensagem não repassada (sessão ${sessionName}).`);
+        // Repassar a mensagem para o webhook configurado em WEBHOOK_URL
+        if (!urlWebhook) {
+          console.warn(`WEBHOOK_URL não configurada. Mensagem não repassada (sessão ${sessionName}).`);
         } else {
           try {
-            await axios.post(urlWebhookResponse, {
+            await axios.post(urlWebhook, {
               sessionName,
               message: {
                 ...message,
@@ -233,8 +222,6 @@ const createSession = async (sessionName) => {
             console.error(`Erro ao enviar dados para o webhook para a sessão ${sessionName}:`, error);
           }
         }
-
-        await processChatbotMessage({ sessionName, message, ativaBot: ativa_bot });
       } catch (error) {
         console.error("Erro ao lidar com a mensagem:", error);
       }
