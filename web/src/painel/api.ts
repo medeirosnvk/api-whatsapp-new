@@ -16,6 +16,16 @@ export interface ChatMessage {
   mimetype: string | null
   filename: string | null
   ack: number
+  /** Mensagem citada, quando esta é uma resposta. */
+  quoted?: QuotedMessage | null
+}
+
+export interface QuotedMessage {
+  /** Parte final do id da mensagem original (o id completo não vem na citação). */
+  stanzaId: string | null
+  participant: string | null
+  body: string
+  type: string
 }
 
 export interface Chat {
@@ -51,6 +61,8 @@ export interface MediaPayload {
   filename?: string
   caption?: string
   as: MediaMode
+  /** Id da mensagem respondida (citação). */
+  quotedMessageId?: string
 }
 
 export type Api = ReturnType<typeof createApi>
@@ -113,7 +125,8 @@ export function createApi(baseUrl: string, apiKey: string) {
     chats: (session: string) => json<Chat[]>(`/chats/${enc(session)}?limit=300`),
     messages: (session: string, chatId: string, limit: number) =>
       json<ChatMessage[]>(`/chats/${enc(session)}/${enc(chatId)}/messages?limit=${limit}`),
-    send: (session: string, chatId: string, text: string) => post<ChatMessage>(`/chats/${enc(session)}/${enc(chatId)}/messages`, { text }),
+    send: (session: string, chatId: string, text: string, quotedMessageId?: string) =>
+      post<ChatMessage>(`/chats/${enc(session)}/${enc(chatId)}/messages`, { text, quotedMessageId }),
     sendMedia: (session: string, chatId: string, payload: MediaPayload) =>
       post<ChatMessage>(`/chats/${enc(session)}/${enc(chatId)}/media`, payload),
     seen: (session: string, chatId: string) => post<{ success: boolean }>(`/chats/${enc(session)}/${enc(chatId)}/seen`),

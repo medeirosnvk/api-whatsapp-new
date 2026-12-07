@@ -146,10 +146,10 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
     setLoadingMore(false)
   }
 
-  const send = async (text: string) => {
+  const send = async (text: string, quotedMessageId?: string) => {
     if (!session || !selectedId) return
     try {
-      const message = await api.send(session, selectedId, text)
+      const message = await api.send(session, selectedId, text, quotedMessageId)
       upsertMessage(message)
     } catch (error) {
       if (!handleAuthError(error)) toast.error(`Mensagem não enviada: ${(error as Error).message}`)
@@ -165,8 +165,8 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
       reader.readAsDataURL(file)
     })
 
-  /** Envia os arquivos em ordem. A legenda vai no primeiro. Para no primeiro erro. */
-  const sendFiles = async (files: File[], mode: MediaMode, caption: string) => {
+  /** Envia os arquivos em ordem. A legenda e a citação vão no primeiro. Para no primeiro erro. */
+  const sendFiles = async (files: File[], mode: MediaMode, caption: string, quotedMessageId?: string) => {
     if (!session || !selectedId) return
     const chatId = selectedId
     for (const [position, file] of files.entries()) {
@@ -177,6 +177,7 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
           filename: file.name,
           caption: position === 0 ? caption : undefined,
           as: mode,
+          quotedMessageId: position === 0 ? quotedMessageId : undefined,
         })
         upsertMessage(message)
       } catch (error) {

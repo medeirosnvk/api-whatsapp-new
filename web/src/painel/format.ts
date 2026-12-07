@@ -66,6 +66,9 @@ export const mediaLabels: Record<string, string> = {
 /** Mensagens de sistema que não aparecem na conversa. */
 export const hiddenTypes = new Set(["e2e_notification", "notification_template", "gp2", "protocol", "ciphertext", "notification", "broadcast_notification"])
 
+/** Parte final do id serializado (true_<chat>_<stanza>[_<autor>]), usada para achar a mensagem citada. */
+export const stanzaOf = (id: string) => id.split("_")[2] ?? id
+
 export const previewText = (message: ChatMessage | null) => {
   if (!message) return ""
   const label = mediaLabels[message.type]
