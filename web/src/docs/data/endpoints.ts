@@ -28,6 +28,8 @@ export interface Endpoint {
   body?: unknown
   responses: ResponseExample[]
   notes?: string[]
+  /** Troca a aba "Testar" por um componente próprio. */
+  tryIt?: "qr-connect"
 }
 
 export interface EndpointGroup {
@@ -83,14 +85,21 @@ export const groups: EndpointGroup[] = [
         path: "/instance/create",
         title: "Criar sessão",
         description:
-          "Cria a sessão e inicia o WhatsApp Web. Na primeira vez gera um QR Code, disponível em /instance/connect/:sessionName. Se o QR não for lido em 30 minutos, a sessão é descartada.",
+          "Cria a sessão e inicia o WhatsApp Web, que gera o QR Code para conectar o celular. O QR muda a cada ~20 s (evento qr em /events e GET /instance/connect/:sessionName). Sem leitura dentro do prazo (QR_TIMEOUT_MINUTES, padrão 5 min), a sessão é descartada.",
         auth: true,
-        params: [{ name: "instanceName", in: "body", type: "string", required: true, description: "Nome da nova sessão." }],
+        params: [{ name: "instanceName", in: "body", type: "string", required: true, description: "Nome da nova sessão: 1 a 50 letras, números, _ ou -." }],
         body: { instanceName: "desafio43" },
         responses: [
-          { status: 200, description: "Sessão criada.", body: { message: "Sessão desafio43 criada com sucesso." } },
+          {
+            status: 200,
+            description: "Sessão criada, aguardando a leitura do QR Code.",
+            body: { message: "Sessão desafio43 criada com sucesso.", sessionName: "desafio43", state: "connecting", qrExpiresAt: "2026-12-07T15:05:00.000Z" },
+          },
+          { status: 400, description: "Nome inválido.", body: { error: "Nome da sessão inválido. Use de 1 a 50 letras, números, _ ou -." } },
           { status: 500, description: "Erro ao criar a sessão.", body: { error: "mensagem do erro" } },
         ],
+        notes: ["Na aba Testar você cria a sessão e já vê o QR Code, atualizado a cada troca, até o celular conectar."],
+        tryIt: "qr-connect",
       },
       {
         id: "instance-connection-state",
@@ -260,12 +269,20 @@ export const groups: EndpointGroup[] = [
         method: "GET",
         path: "/instance/connect/:sessionName",
         title: "QR Code em base64",
-        description: "QR Code atual da sessão como data URL, pronto para um <img src>.",
+        description: "QR Code atual da sessão como data URL, pronto para um <img src>. Muda a cada ~20 s: consulte de novo ou ouça o evento qr em /events.",
         auth: true,
         params: [sessionParam()],
         responses: [
-          { status: 200, description: "QR Code disponível.", body: { instance: "desafio43", base64: "data:image/png;base64,iVBORw0KGgo..." } },
-          { status: 404, description: "Sem QR Code para a sessão.", body: { error: "QR code not found" } },
+          {
+            status: 200,
+            description: "QR Code disponível. expiresAt é quando a sessão será descartada se não conectar.",
+            body: { instance: "desafio43", state: "connecting", expiresAt: "2026-12-07T15:05:00.000Z", base64: "data:image/png;base64,iVBORw0KGgo..." },
+          },
+          {
+            status: 404,
+            description: "Sem QR Code: a sessão já conectou (state open), ainda está iniciando ou não existe (state null).",
+            body: { instance: "desafio43", state: "open", expiresAt: null, error: "QR code not found" },
+          },
         ],
       },
       {
@@ -408,12 +425,14 @@ export const groups: EndpointGroup[] = [
         responses: [
           {
             status: 200,
-            description: "Cada evento chega numa linha data: com um JSON. Tipos: message, ack e session.",
+            description: "Cada evento chega numa linha data: com um JSON. Tipos: message, ack, session (inclui state expired) e qr.",
             raw: `data: {"type":"message","sessionName":"desafio43","message":{...}}
 
 data: {"type":"ack","sessionName":"desafio43","chatId":"5551999998888@c.us","messageId":"true_5551...","ack":3}
 
-data: {"type":"session","sessionName":"desafio43","state":"disconnected"}`,
+data: {"type":"session","sessionName":"desafio43","state":"disconnected"}
+
+data: {"type":"qr","sessionName":"desafio43","qr":"data:image/png;base64,...","expiresAt":"2026-12-07T15:05:00.000Z"}`,
           },
         ],
         notes: ["O EventSource do navegador não envia headers. Leia o stream com fetch para mandar o x-api-key."],

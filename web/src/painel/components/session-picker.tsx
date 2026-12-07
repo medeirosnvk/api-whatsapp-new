@@ -8,6 +8,7 @@ export const stateLabels: Record<string, string> = {
   disconnected: "Desconectada",
   auth_failure: "Falha de autenticação",
   banned: "Banida",
+  expired: "Expirada (QR Code não lido)",
 }
 
 export function StateDot({ state }: { state: string }) {

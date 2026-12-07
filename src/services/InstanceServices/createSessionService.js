@@ -1,6 +1,8 @@
 require("dotenv").config();
 const { Client, LocalAuth } = require("whatsapp-web.js");
-const { saveQRCodeImage } = require("./saveQRCodeImageService");
+const { saveQRCodeImage, deleteQRCodeImage } = require("./saveQRCodeImageService");
+const { removeSessionAuth } = require("./sessionAuthFiles");
+const clientDataStore = require("./clientDataStore");
 const fs = require("fs");
 const path = require("path");
 const { MEDIA_DIR } = require("../../config/paths");
@@ -14,7 +16,41 @@ const sessionsInProgress = new Set();
 
 const emitSessionState = (sessionName, state) => emitChatEvent({ type: "session", sessionName, state });
 
+/** Tempo para ler o QR Code. Passado esse prazo sem conectar, a sessão é descartada. */
+const QR_TIMEOUT_MS = (Number(process.env.QR_TIMEOUT_MINUTES) || 5) * 60 * 1000;
+
+/** Nome aceito pelo LocalAuth: letras, números, _ e -. */
+const SESSION_NAME_PATTERN = /^[\w-]{1,50}$/;
+
+/**
+ * Descarta uma sessão que não foi conectada a tempo: fecha o navegador,
+ * apaga a autenticação, o QR Code e o registro no clientData.json.
+ */
+const discardPendingSession = async (sessionName, client) => {
+  console.log(`Sessão ${sessionName} não foi conectada em ${QR_TIMEOUT_MS / 60000} min. Descartando...`);
+  client.connectionState = "expired";
+  sessionsManager.removeSession(sessionName);
+
+  await client.destroy().catch((error) => console.error(`Erro ao fechar o navegador da sessão ${sessionName}:`, error.message));
+
+  try {
+    removeSessionAuth(sessionName);
+    deleteQRCodeImage(sessionName);
+    if (clientDataStore.exists() && clientDataStore.get(sessionName)) clientDataStore.remove(sessionName);
+  } catch (error) {
+    console.error(`Erro ao limpar os arquivos da sessão ${sessionName}:`, error.message);
+  }
+
+  emitSessionState(sessionName, "expired");
+};
+
 const createSession = async (sessionName) => {
+  if (typeof sessionName !== "string" || !SESSION_NAME_PATTERN.test(sessionName)) {
+    const error = new Error("Nome da sessão inválido. Use de 1 a 50 letras, números, _ ou -.");
+    error.status = 400;
+    throw error;
+  }
+
   const session = sessionsManager.getSession(sessionName);
 
   // Verifica se a sessão já está sendo criada e não está conectada
@@ -37,7 +73,7 @@ const createSession = async (sessionName) => {
     console.log(`A sessão ${sessionName} existe, mas não está conectada.`);
   }
 
-  let isQRFunctionExposed = false;
+  let qrPrintedInTerminal = false;
 
   try {
     const localAuth = new LocalAuth({ clientId: sessionName });
@@ -60,26 +96,27 @@ const createSession = async (sessionName) => {
     client.sessionName = sessionName;
     client.connectionState = "connecting";
 
+    const qrExpiresAt = new Date(Date.now() + QR_TIMEOUT_MS).toISOString();
+
     // Atualiza a sessão no SessionManager
-    sessionsManager.addSession(sessionName, client, { connectionState: "connecting" });
+    sessionsManager.addSession(sessionName, client, { connectionState: "connecting", qr: null, qrExpiresAt });
 
     const qrTimeout = setTimeout(() => {
-      if (client.connectionState !== "open") {
-        client.connectionState = "disconnected";
-        console.log(`Tempo esgotado para a sessão ${sessionName}. Desconectando...`);
-        client.destroy();
-        sessionsManager.removeSession(sessionName);
-      }
-    }, 30 * 60 * 1000);
+      if (client.connectionState !== "open") discardPendingSession(sessionName, client);
+    }, QR_TIMEOUT_MS);
 
-    client.on("qr", async (qr) => {
+    // O WhatsApp troca o QR Code a cada ~20 s: salva e avisa o front a cada troca
+    client.on("qr", (qr) => {
       try {
-        if (!isQRFunctionExposed) {
+        if (!qrPrintedInTerminal) {
           console.log(`QR Code para a sessão ${sessionName}:`);
           qrcode.generate(qr, { small: true });
-          await saveQRCodeImage(qr, sessionName);
-          isQRFunctionExposed = true;
+          qrPrintedInTerminal = true;
         }
+
+        const dataUrl = saveQRCodeImage(qr, sessionName);
+        sessionsManager.updateSession(sessionName, { qr: dataUrl });
+        emitChatEvent({ type: "qr", sessionName, qr: dataUrl, expiresAt: qrExpiresAt });
       } catch (error) {
         console.error("Erro ao lidar com QR Code:", error.message);
       }
@@ -93,12 +130,15 @@ const createSession = async (sessionName) => {
         }
 
         client.connectionState = "open";
+        deleteQRCodeImage(sessionName);
 
         // Salvar os dados do cliente no sessionManager
         saveClientDataService.addOrUpdateDataSession(client);
         sessionsManager.updateSession(sessionName, {
           client,
           connectionState: "open",
+          qr: null,
+          qrExpiresAt: null,
         });
 
         emitSessionState(sessionName, "open");
@@ -197,4 +237,5 @@ const createSession = async (sessionName) => {
 
 module.exports = {
   createSession,
+  QR_TIMEOUT_MS,
 };

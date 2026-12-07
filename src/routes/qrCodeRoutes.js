@@ -1,32 +1,35 @@
 const express = require("express");
 const fs = require("fs");
-const path = require("path");
 const { deleteAllQRCodeImages } = require("../services/QrCodeServices/deleteAllQrCodeService");
-const { QRCODES_DIR } = require("../config/paths");
+const { qrCodePath } = require("../services/InstanceServices/saveQRCodeImageService");
+const sessionsManager = require("../services/sessionsManager");
 
 const qrCodeRoutes = express.Router();
 
 qrCodeRoutes.get("/instance/connect/:sessionName", async (req, res) => {
   const { sessionName } = req.params;
+  const session = sessionsManager.getSession(sessionName);
+  const status = { instance: sessionName, state: session?.connectionState ?? null, expiresAt: session?.qrExpiresAt ?? null };
 
-  const qrCodeFilePath = path.join(QRCODES_DIR, `qrcode_${sessionName}.png`);
-
-  if (fs.existsSync(qrCodeFilePath)) {
-    const image = fs.readFileSync(qrCodeFilePath, { encoding: "base64" });
-    const base64Image = `data:image/png;base64,${image}`;
-    res.json({
-      instance: sessionName,
-      base64: base64Image,
-    });
-  } else {
-    res.status(404).json({ error: "QR code not found" });
+  // QR Code atual em memória (troca a cada ~20 s); o arquivo fica como reserva
+  if (session?.qr) {
+    return res.json({ ...status, base64: session.qr });
   }
+
+  const qrCodeFilePath = qrCodePath(sessionName);
+
+  if (session && fs.existsSync(qrCodeFilePath)) {
+    const image = fs.readFileSync(qrCodeFilePath, { encoding: "base64" });
+    return res.json({ ...status, base64: `data:image/png;base64,${image}` });
+  }
+
+  res.status(404).json({ ...status, error: "QR code not found" });
 });
 
 qrCodeRoutes.get("/instance/connect/image/:sessionName", async (req, res) => {
   const { sessionName } = req.params;
 
-  const qrCodeFilePath = path.join(QRCODES_DIR, `qrcode_${sessionName}.png`);
+  const qrCodeFilePath = qrCodePath(sessionName);
 
   if (fs.existsSync(qrCodeFilePath)) {
     // Define o tipo de conteúdo da resposta como imagem/png

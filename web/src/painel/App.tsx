@@ -9,7 +9,7 @@ import { useSettings } from "@/hooks/use-settings"
 import { useTheme } from "@/hooks/use-theme"
 import { ApiError, createApi, type Api, type Chat, type ChatMessage, type ServerEvent, type Session } from "@/painel/api"
 import { ApiContext } from "@/painel/context"
-import { useEvents } from "@/painel/use-events"
+import { useEvents } from "@/lib/use-events"
 import { ChatList } from "@/painel/components/chat-list"
 import { ChatView } from "@/painel/components/chat-view"
 import { Login } from "@/painel/components/login"
@@ -170,7 +170,7 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
       return
     }
 
-    if (event.sessionName !== sessionRef.current) return
+    if (event.type === "qr" || event.sessionName !== sessionRef.current) return
 
     if (event.type === "ack") {
       setMessages((list) => list?.map((item) => (item.id === event.messageId ? { ...item, ack: Math.max(item.ack, event.ack) } : item)) ?? list)
@@ -208,7 +208,7 @@ function Inbox({ api, onLogout, dark, toggleTheme }: { api: Api; onLogout: () =>
     }
   }
 
-  const live = useEvents(api, onEvent)
+  const live = useEvents(api.baseUrl, api.apiKey, onEvent)
 
   useEffect(() => {
     const reset = () => !document.hidden && (document.title = "Painel de atendimento - WhatsApp")

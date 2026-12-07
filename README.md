@@ -21,6 +21,7 @@ npm start              # ou: npm run dev (reinicia ao salvar)
 | --- | --- | --- |
 | `PORT` | sim | Porta do servidor |
 | `API_KEY` | sim | Chave exigida no header `x-api-key`. Sem ela todas as rotas respondem 503 |
+| `QR_TIMEOUT_MINUTES` | não | Prazo para ler o QR Code de uma sessão nova. Depois disso ela é descartada. Padrão: 5 |
 | `HOST_IP` | sim | Endereço público da API, usado na URL das mídias recebidas |
 | `NODE_ENV` | não | `production` liga o HTTPS |
 | `SSL_CERT_DIR` | não | Pasta do certificado HTTPS. Padrão: `/etc/letsencrypt/live/whatsapp.cobrance.online` |

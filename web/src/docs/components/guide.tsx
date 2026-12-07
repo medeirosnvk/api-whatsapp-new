@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { CodeBlock } from "@/docs/components/code-block"
 import { StatusBadge } from "@/docs/components/method-badge"
+import { QrConnect } from "@/docs/components/qr-connect"
 import type { Settings } from "@/hooks/use-settings"
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -36,10 +37,12 @@ export function Guide({ settings }: { settings: Settings }) {
           <CardContent>
             <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
               <li>
-                Crie a sessão com <code className="font-mono text-xs">POST /instance/create</code>.
+                Crie a sessão com <code className="font-mono text-xs">POST /instance/create</code> (ou direto em{" "}
+                <a href="#conectar" className="font-medium underline underline-offset-4">Conectar um número</a>).
               </li>
               <li>
-                Busque o QR Code em <code className="font-mono text-xs">GET /instance/connect/:sessionName</code> e leia no WhatsApp do celular.
+                Leia no celular o QR Code de <code className="font-mono text-xs">GET /instance/connect/:sessionName</code>. Ele muda a cada ~20 s, e a
+                sessão é descartada se não for lida no prazo (padrão 5 min).
               </li>
               <li>
                 Aguarde o estado <code className="font-mono text-xs">open</code> em{" "}
@@ -49,6 +52,18 @@ export function Guide({ settings }: { settings: Settings }) {
                 Envie mensagens pelas rotas de <code className="font-mono text-xs">/message</code>.
               </li>
             </ol>
+          </CardContent>
+        </Card>
+      </Section>
+
+      <Section id="conectar" title="Conectar um número">
+        <p className="leading-relaxed text-muted-foreground">
+          Crie a sessão e leia o QR Code com o celular. O QR Code se atualiza sozinho a cada troca. Se ninguém ler dentro do prazo, a sessão é
+          descartada e pode ser gerada de novo.
+        </p>
+        <Card>
+          <CardContent>
+            <QrConnect settings={settings} />
           </CardContent>
         </Card>
       </Section>
