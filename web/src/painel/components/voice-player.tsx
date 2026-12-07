@@ -52,7 +52,7 @@ function fallbackWave(seed: string) {
 export function VoicePlayer({ session, message }: { session: string; message: ChatMessage }) {
   const { ref, visible } = useVisible<HTMLDivElement>()
   return (
-    <div ref={ref} className="w-[19rem] max-w-full">
+    <div ref={ref} className="w-72 max-w-full">
       {visible ? <LoadedPlayer session={session} message={message} /> : <PlayerShell message={message} />}
     </div>
   )
@@ -61,7 +61,7 @@ export function VoicePlayer({ session, message }: { session: string; message: Ch
 function PlayerShell({ message, loading }: { message: ChatMessage; loading?: boolean }) {
   const wave = useMemo(() => fallbackWave(message.id), [message.id])
   return (
-    <div className="flex items-center gap-3 py-1">
+    <div className="flex items-center gap-2.5">
       <span className="flex size-9 shrink-0 items-center justify-center text-muted-foreground">
         {loading ? <Loader2 className="size-5 animate-spin" /> : <Play className="size-5 fill-current" />}
       </span>
@@ -69,19 +69,18 @@ function PlayerShell({ message, loading }: { message: ChatMessage; loading?: boo
         <Wave wave={wave} progress={0} muted />
         <div className="mt-1 h-4" />
       </div>
-      <div className="w-11 shrink-0" />
     </div>
   )
 }
 
 function Wave({ wave, progress, muted }: { wave: number[]; progress: number; muted?: boolean }) {
   return (
-    <div className="flex h-8 items-center justify-between gap-[2px] overflow-hidden">
+    <div className="flex h-8 items-center justify-between gap-[2px]">
       {wave.map((height, index) => (
         <span
           key={index}
           className={cn(
-            "w-[3px] shrink-0 rounded-full transition-colors",
+            "min-w-[2px] max-w-[3px] flex-1 rounded-full transition-colors",
             muted ? "bg-muted-foreground/30" : (index + 0.5) / wave.length <= progress ? "bg-brand-ink" : "bg-muted-foreground/45",
           )}
           style={{ height: `${Math.round(height * 100)}%` }}
@@ -159,7 +158,7 @@ function LoadedPlayer({ session, message }: { session: string; message: ChatMess
   const progress = duration ? current / duration : 0
 
   return (
-    <div className="flex items-center gap-3 py-1">
+    <div className="flex items-center gap-2.5">
       <audio
         ref={audioRef}
         src={state.url}
@@ -226,7 +225,7 @@ function LoadedPlayer({ session, message }: { session: string; message: ChatMess
         </div>
       </div>
 
-      <div className="flex w-11 shrink-0 justify-end">
+      <div className="mt-1.5 flex shrink-0 self-start empty:hidden">
         {started && (
           <button
             type="button"

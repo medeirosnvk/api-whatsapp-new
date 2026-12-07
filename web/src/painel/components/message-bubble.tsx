@@ -70,6 +70,8 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
   const special = ["location", "call_log", "revoked", "vcard", "multi_vcard"].includes(message.type)
   const quoted = message.quoted
   const replyable = canReply && message.type !== "revoked"
+  // Áudio sem legenda: a hora fica na linha do tempo do player (como no WhatsApp), sem linha extra
+  const inlineTime = (message.type === "ptt" || message.type === "audio") && !caption
 
   const replyButton = replyable && (
     <button
@@ -114,7 +116,7 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
         )}
 
         {message.hasMedia && (
-          <div className="mb-1">
+          <div className={inlineTime ? undefined : "mb-1"}>
             <MessageMedia session={session} message={message} />
           </div>
         )}
@@ -123,7 +125,8 @@ export function MessageBubble({ session, message, showAuthor, authorName, quoted
 
         <span
           className={cn(
-            "float-right mt-1 ml-3 flex translate-y-1 items-center gap-1 text-[10px] text-muted-foreground",
+            "flex items-center gap-1 text-[10px] text-muted-foreground",
+            inlineTime ? "absolute right-3 bottom-[9px]" : "float-right mt-1 ml-3 translate-y-1",
             message.type === "sticker" && "rounded-full bg-background/80 px-1.5 py-0.5"
           )}
         >
