@@ -8,7 +8,6 @@ const saveClientDataService = require("../../services/InstanceServices/saveClien
 const sessionsManager = require("../../services/sessionsManager");
 const qrcode = require("qrcode-terminal");
 const utils = require("../utils");
-const { exec } = require("child_process");
 
 const sessionsInProgress = new Set();
 
@@ -112,7 +111,7 @@ const createSession = async (sessionName) => {
       }
     });
 
-    client.on("disconnected", async (data) => {
+    client.on("disconnected", async () => {
       try {
         clearTimeout(qrTimeout);
         console.error(`Sessão ${sessionName} foi desconectada.`);

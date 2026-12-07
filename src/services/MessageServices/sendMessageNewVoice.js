@@ -2,19 +2,6 @@ const sessionManager = require("../sessionsManager");
 const { MessageMedia } = require("whatsapp-web.js");
 const requests = require("../requests");
 
-function formatarValorBR(valor) {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    minimumFractionDigits: 2,
-  }).format(valor);
-}
-
-function formatarDataBR(dataISO) {
-  const [ano, mes, dia] = dataISO.split("-");
-  return `${dia}-${mes}-${ano}`;
-}
-
 const sendMessageNewVoice = async (iddevedor, plano, telefone, token) => {
   const sessions = sessionManager.getAllSessions();
   const openSessions = sessions.filter((sess) => sess.connectionState === "open" && sess.info);
@@ -59,13 +46,7 @@ const sendMessageNewVoice = async (iddevedor, plano, telefone, token) => {
   }
 
   // Preparar textoPrincipal
-  const { primeiraEtapaResponse, terceiraEtapaResponse } = dataAcordoMaster;
-
-  const dataFormatada = formatarDataBR(primeiraEtapaResponse.ultimaDataVencimento);
-  const valorParcelaOriginal = Number(primeiraEtapaResponse.valor_parcela);
-  const acrescimo = 9.9;
-  const valorComAcrescimo = valorParcelaOriginal + acrescimo;
-  const valorFormatado = formatarValorBR(valorComAcrescimo);
+  const { terceiraEtapaResponse } = dataAcordoMaster;
 
   const textoAcordo = `*ACORDO REALIZADO COM SUCESSO!*\n\nPague a primeira parcela através do QRCODE ou link do BOLETO abaixo:\n${terceiraEtapaResponse.urlBoleto}\n\nOu utilize o PIX copia e cola abaixo:\n${terceiraEtapaResponse.pixCopiaECola}`;
   const textoRecibo = `\n\n*ATENÇÃO! CONFIRA SEUS DADOS E VALOR NA HORA DO PAGAMENTO!*\n\nPor favor, nos envie o *comprovante* assim que possivel para registro!\nAtendimento finalizado, obrigado e bons negócios.`;

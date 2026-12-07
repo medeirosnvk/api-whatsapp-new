@@ -1,36 +1,35 @@
 {
   "env": {
-    "browser": true,
     "commonjs": true,
-    "es6": true,
+    "es2022": true,
     "node": true
   },
-  "extends": ["eslint:recommended", "plugin:mocha/recommended"],
-  "globals": {
-    "Atomics": "readonly",
-    "SharedArrayBuffer": "readonly"
-  },
+  "extends": [
+    "eslint:recommended"
+  ],
   "parserOptions": {
     "ecmaVersion": 2022
   },
-  "plugins": ["mocha"],
-  "ignorePatterns": ["docs"],
+  "ignorePatterns": [
+    "node_modules"
+  ],
   "rules": {
     "indent": "off",
     "quotes": "off",
-    "semi": ["error", "always"],
-    "linebreak-style": ["error", "unix"],
+    "semi": [
+      "error",
+      "always"
+    ],
+    "linebreak-style": [
+      "error",
+      "unix"
+    ],
     "lines-between-class-members": "off",
     "class-methods-use-this": "off",
     "consistent-return": "off",
-    "import/prefer-default-export": "off",
-    "import/no-extraneous-dependencies": "off",
-    "@typescript-eslint/no-unused-vars": "off",
     "no-useless-constructor": "off",
     "no-empty-function": "off",
     "no-console": "off",
-    "no-shadow": "off",
-    "no-undef": "off",
-    "no-unused-vars": "off"
+    "no-shadow": "off"
   }
 }
