@@ -61,11 +61,17 @@ export function createApi(baseUrl: string, apiKey: string) {
   const headers = (extra: Record<string, string> = {}) => ({ "x-api-key": apiKey, ...extra })
   const enc = encodeURIComponent
 
+  /** Sem resposta nesse prazo, a requisição é cancelada (o WhatsApp Web pode travar com muita carga). */
+  const TIMEOUT_MS = 45000
+
   async function request(path: string, init: RequestInit = {}) {
     let response: Response
     try {
-      response = await fetch(url(path), { ...init, headers: headers(init.headers as Record<string, string>) })
-    } catch {
+      response = await fetch(url(path), { ...init, headers: headers(init.headers as Record<string, string>), signal: init.signal ?? AbortSignal.timeout(TIMEOUT_MS) })
+    } catch (error) {
+      if ((error as Error).name === "TimeoutError") {
+        throw new ApiError(0, "O WhatsApp demorou demais para responder. Tente de novo em instantes.")
+      }
       throw new ApiError(0, "Não foi possível falar com a API. Confira a URL e se ela está no ar.")
     }
 
@@ -104,7 +110,7 @@ export function createApi(baseUrl: string, apiKey: string) {
     },
     deleteSession: (session: string) => json<{ success: boolean }>(`/instance/${enc(session)}`, { method: "DELETE" }),
     restoreSession: (session: string) => post<{ success: boolean }>(`/instance/restore/${enc(session)}`),
-    chats: (session: string) => json<Chat[]>(`/chats/${enc(session)}`),
+    chats: (session: string) => json<Chat[]>(`/chats/${enc(session)}?limit=300`),
     messages: (session: string, chatId: string, limit: number) =>
       json<ChatMessage[]>(`/chats/${enc(session)}/${enc(chatId)}/messages?limit=${limit}`),
     send: (session: string, chatId: string, text: string) => post<ChatMessage>(`/chats/${enc(session)}/${enc(chatId)}/messages`, { text }),

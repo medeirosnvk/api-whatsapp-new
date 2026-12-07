@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
-import { MessagesSquare, Search } from "lucide-react"
+import { Archive, MessagesSquare, Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -9,7 +10,7 @@ import { formatListTime, formatPhone, previewText } from "@/painel/format"
 import { ChatAvatar } from "@/painel/components/chat-avatar"
 import { AckIcon } from "@/painel/components/message-bubble"
 
-type Filter = "all" | "unread" | "groups"
+type Filter = "all" | "unread" | "groups" | "archived"
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
@@ -19,18 +20,23 @@ interface Props {
   error: string | null
   selectedId: string | null
   onSelect: (chat: Chat) => void
+  onRetry: () => void
 }
 
-export function ChatList({ session, chats, error, selectedId, onSelect }: Props) {
+export function ChatList({ session, chats, error, selectedId, onSelect, onRetry }: Props) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
 
-  const unreadTotal = chats?.filter((chat) => chat.unreadCount > 0).length ?? 0
+  // Arquivadas ficam só na aba própria: não entram nas outras abas nem no contador de não lidas
+  const unreadTotal = chats?.filter((chat) => !chat.archived && chat.unreadCount > 0).length ?? 0
+  const archivedTotal = chats?.filter((chat) => chat.archived).length ?? 0
+  const archivedUnread = chats?.filter((chat) => chat.archived && chat.unreadCount > 0).length ?? 0
 
   const visible = useMemo(() => {
     const term = normalize(query.trim())
     const digits = query.replace(/\D/g, "")
     return (chats ?? []).filter((chat) => {
+      if ((filter === "archived") !== chat.archived) return false
       if (filter === "unread" && chat.unreadCount === 0) return false
       if (filter === "groups" && !chat.isGroup) return false
       if (!term) return true
@@ -53,12 +59,27 @@ export function ChatList({ session, chats, error, selectedId, onSelect }: Props)
               {unreadTotal > 0 && <span className="ml-1 rounded-full bg-emerald-500 px-1.5 text-[10px] leading-4 text-white">{unreadTotal}</span>}
             </TabsTrigger>
             <TabsTrigger value="groups">Grupos</TabsTrigger>
+            <TabsTrigger value="archived" aria-label="Arquivadas" title="Arquivadas">
+              <Archive />
+              {archivedTotal > 0 && (
+                <span className={archivedUnread > 0 ? "ml-0.5 rounded-full bg-emerald-500 px-1.5 text-[10px] leading-4 text-white" : "ml-0.5 text-[10px]"}>
+                  {archivedUnread > 0 ? archivedUnread : archivedTotal}
+                </span>
+              )}
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {error && <p className="p-6 text-center text-sm text-muted-foreground">{error}</p>}
+        {error && (
+          <div className="flex flex-col items-center gap-3 p-6 text-center text-sm text-muted-foreground">
+            <p>{error}</p>
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              Tentar de novo
+            </Button>
+          </div>
+        )}
 
         {!error && chats === null &&
           Array.from({ length: 8 }, (_, index) => (
@@ -74,7 +95,7 @@ export function ChatList({ session, chats, error, selectedId, onSelect }: Props)
         {!error && chats !== null && visible.length === 0 && (
           <div className="flex flex-col items-center gap-2 p-8 text-center text-sm text-muted-foreground">
             <MessagesSquare className="size-8 opacity-40" />
-            {query || filter !== "all" ? "Nenhuma conversa encontrada." : "Nenhuma conversa nesta conexão ainda."}
+            {filter === "archived" && !query ? "Nenhuma conversa arquivada." : query || filter !== "all" ? "Nenhuma conversa encontrada." : "Nenhuma conversa nesta conexão ainda."}
           </div>
         )}
 

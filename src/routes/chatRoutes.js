@@ -8,7 +8,6 @@ const { chatEvents, serializeMessage } = require("../services/chatEvents");
 
 const chatRoutes = express.Router();
 
-const IGNORED_CHATS = new Set(["status@broadcast"]);
 const avatarCache = new Map(); // `${sessionName}:${id}` -> { url, expires }
 const AVATAR_TTL = 60 * 60 * 1000;
 
@@ -21,16 +20,65 @@ const handleError = (res, error) => {
   res.status(isSessionError ? 409 : 500).json({ error: error.message });
 };
 
-const serializeChat = (chat) => ({
-  id: chat.id._serialized,
-  name: chat.name || chat.id.user,
-  isGroup: chat.isGroup,
-  unreadCount: chat.unreadCount,
-  timestamp: chat.timestamp || 0,
-  archived: chat.archived,
-  pinned: chat.pinned,
-  lastMessage: chat.lastMessage ? serializeMessage(chat.lastMessage) : null,
-});
+/**
+ * Lista as conversas lendo direto a coleção do WhatsApp Web, só com os campos do painel.
+ * O client.getChats() da biblioteca monta o modelo completo de cada conversa (e busca os
+ * dados de cada grupo na rede), o que leva minutos em números com muitas conversas.
+ */
+/* global window -- o corpo de listChats roda dentro do navegador do WhatsApp Web */
+const listChats = (client, limit) =>
+  client.pupPage.evaluate(async (max) => {
+    const { Chat, Msg } = window.require("WAWebCollections");
+    const MEDIA = ["image", "video", "audio", "ptt", "document", "sticker"];
+
+    // Última mensagem: a carregada na conversa ou, se ainda não carregou, a da chave guardada na conversa
+    const keyOf = (chat) => chat.lastReceivedKey?._serialized ?? chat.lastReceivedKey?.$1 ?? null;
+
+    const lastOf = (chat, found) => {
+      const key = keyOf(chat);
+      const msg = chat.msgs?.last?.() ?? (key ? Msg.get(key) ?? found.get(key) : null);
+      if (!msg?.id) return null;
+      return {
+        id: msg.id._serialized,
+        chatId: chat.id._serialized,
+        fromMe: Boolean(msg.id.fromMe),
+        author: msg.author?._serialized ?? null,
+        body: msg.type === "chat" ? msg.body ?? "" : msg.caption ?? "",
+        type: msg.type,
+        timestamp: msg.t ?? 0,
+        hasMedia: MEDIA.includes(msg.type),
+        mimetype: msg.mimetype ?? null,
+        filename: msg.filename ?? null,
+        ack: msg.ack ?? 0,
+      };
+    };
+
+    const chats = Chat.getModelsArray()
+      .filter((chat) => chat?.id?._serialized && chat.id._serialized !== "status@broadcast" && chat.id.server !== "newsletter")
+      .sort((a, b) => (b.t ?? 0) - (a.t ?? 0))
+      .slice(0, max);
+
+    // Prévias que ainda não estão em memória: busca no armazenamento local do WhatsApp Web, no máximo 3 s
+    const found = new Map();
+    const missing = chats.filter((chat) => !chat.msgs?.last?.() && keyOf(chat) && !Msg.get(keyOf(chat))).map(keyOf);
+    if (missing.length) {
+      const lookup = Msg.getMessagesById(missing)
+        .then((result) => (result?.messages ?? []).forEach((msg) => msg?.id && found.set(msg.id._serialized, msg)))
+        .catch(() => undefined);
+      await Promise.race([lookup, new Promise((resolve) => setTimeout(resolve, 3000))]);
+    }
+
+    return chats.map((chat) => ({
+        id: chat.id._serialized,
+        name: chat.formattedTitle || chat.name || chat.contact?.pushname || chat.id.user,
+        isGroup: chat.id.server === "g.us" || Boolean(chat.isGroup),
+        unreadCount: Math.max(chat.unreadCount ?? 0, 0),
+        timestamp: chat.t ?? 0,
+        archived: Boolean(chat.archive),
+        pinned: Boolean(chat.pin),
+        lastMessage: lastOf(chat, found),
+      }));
+  }, limit);
 
 /** Eventos em tempo real (Server-Sent Events). Use fetch com o header x-api-key. */
 chatRoutes.get("/events", (req, res) => {
@@ -59,13 +107,7 @@ chatRoutes.get("/chats/:sessionName", async (req, res) => {
     const { client } = getOpenSession(req.params.sessionName);
     const limit = clampLimit(req.query.limit, 100, 500);
 
-    const chats = (await client.getChats())
-      .filter((chat) => !IGNORED_CHATS.has(chat.id._serialized))
-      .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-      .slice(0, limit)
-      .map(serializeChat);
-
-    res.json(chats);
+    res.json(await listChats(client, limit));
   } catch (error) {
     handleError(res, error);
   }
