@@ -16,6 +16,10 @@ export interface ChatMessage {
   mimetype: string | null
   filename: string | null
   ack: number
+  /** Nome do autor em grupos: salvo na agenda, ou "~ nome do perfil". */
+  authorName?: string | null
+  /** Telefone do autor (só dígitos), quando o WhatsApp informa. */
+  authorPhone?: string | null
   /** Mensagem citada, quando esta é uma resposta. */
   quoted?: QuotedMessage | null
 }
@@ -24,6 +28,8 @@ export interface QuotedMessage {
   /** Parte final do id da mensagem original (o id completo não vem na citação). */
   stanzaId: string | null
   participant: string | null
+  participantName?: string | null
+  participantPhone?: string | null
   body: string
   type: string
 }

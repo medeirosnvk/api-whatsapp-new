@@ -10,7 +10,7 @@ const saveClientDataService = require("../../services/InstanceServices/saveClien
 const sessionsManager = require("../../services/sessionsManager");
 const qrcode = require("qrcode-terminal");
 const utils = require("../utils");
-const { emit: emitChatEvent, serializeMessage } = require("../chatEvents");
+const { emit: emitChatEvent, serializeMessage, withContactNames } = require("../chatEvents");
 
 const sessionsInProgress = new Set();
 
@@ -202,9 +202,10 @@ const createSession = async (sessionName) => {
     });
 
     // Painel de atendimento: mensagens recebidas e enviadas (pela API, pelo painel ou pelo celular)
-    client.on("message_create", (message) => {
+    client.on("message_create", async (message) => {
       if (message.from === "status@broadcast") return;
-      emitChatEvent({ type: "message", sessionName, message: serializeMessage(message) });
+      const [serialized] = await withContactNames(client, [serializeMessage(message)]);
+      emitChatEvent({ type: "message", sessionName, message: serialized });
     });
 
     client.on("message_ack", (message, ack) => {

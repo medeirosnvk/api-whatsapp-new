@@ -4,7 +4,7 @@
 const express = require("express");
 const { MessageMedia } = require("whatsapp-web.js");
 const { getOpenSession } = require("../services/MessageServices/whatsappRecipient");
-const { chatEvents, serializeMessage } = require("../services/chatEvents");
+const { chatEvents, serializeMessage, withContactNames } = require("../services/chatEvents");
 
 const chatRoutes = express.Router();
 
@@ -120,7 +120,7 @@ chatRoutes.get("/chats/:sessionName/:chatId/messages", async (req, res) => {
     const chat = await client.getChatById(req.params.chatId);
     const messages = await chat.fetchMessages({ limit: clampLimit(req.query.limit, 50, 500) });
 
-    res.json(messages.map(serializeMessage));
+    res.json(await withContactNames(client, messages.map(serializeMessage)));
   } catch (error) {
     handleError(res, error);
   }

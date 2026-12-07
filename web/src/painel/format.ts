@@ -39,6 +39,18 @@ export const formatPhone = (jid: string) => {
   return match ? `+55 (${match[1]}) ${match[2]}-${match[3]}` : `+${user}`
 }
 
+/**
+ * Como mostrar quem escreveu em um grupo: nome salvo, ou "~ nome do perfil · telefone",
+ * ou só o telefone. Ids de privacidade (@lid) sem nome nem telefone viram "Participante".
+ */
+export const contactLabel = (id: string | null | undefined, name?: string | null, phone?: string | null) => {
+  const phoneLabel = phone ? formatPhone(`${phone}@c.us`) : id ? formatPhone(id) : null
+  if (name) return name.startsWith("~") && phoneLabel ? `${name} · ${phoneLabel}` : name
+  if (phoneLabel) return phoneLabel
+  if (!id || id.endsWith("@lid")) return "Participante"
+  return id.split("@")[0]
+}
+
 export const initials = (name: string) =>
   name
     .replace(/[^\p{L}\p{N} ]/gu, "")
