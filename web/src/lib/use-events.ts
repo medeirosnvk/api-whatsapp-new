@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react"
-import type { Api, ServerEvent } from "@/painel/api"
+import type { ServerEvent } from "@/painel/api"
 
 /**
  * Lê /events (Server-Sent Events) com fetch, para mandar o header x-api-key
  * (o EventSource do navegador não aceita headers). Reconecta sozinho.
  */
-export function useEvents(api: Api, onEvent: (event: ServerEvent) => void) {
+export function useEvents(baseUrl: string, apiKey: string, onEvent: (event: ServerEvent) => void, enabled = true) {
   const [connected, setConnected] = useState(false)
   const handler = useRef(onEvent)
 
@@ -22,7 +22,7 @@ export function useEvents(api: Api, onEvent: (event: ServerEvent) => void) {
 
       while (!stopped) {
         try {
-          const response = await fetch(api.url("/events"), { headers: api.headers(), signal: controller.signal })
+          const response = await fetch(`${baseUrl}/events`, { headers: { "x-api-key": apiKey }, signal: controller.signal })
           if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)
 
           setConnected(true)
@@ -64,12 +64,14 @@ export function useEvents(api: Api, onEvent: (event: ServerEvent) => void) {
       }
     }
 
+    if (!enabled || !apiKey) return
     run()
     return () => {
       stopped = true
       controller.abort()
+      setConnected(false)
     }
-  }, [api])
+  }, [baseUrl, apiKey, enabled])
 
   return connected
 }

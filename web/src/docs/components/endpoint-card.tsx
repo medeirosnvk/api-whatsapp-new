@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { CodeBlock, toJson } from "@/docs/components/code-block"
 import { MethodBadge, StatusBadge } from "@/docs/components/method-badge"
 import { TryIt } from "@/docs/components/try-it"
+import { QrConnect } from "@/docs/components/qr-connect"
 import type { Endpoint } from "@/docs/data/endpoints"
 import type { Settings } from "@/hooks/use-settings"
 import { buildCurl, initialValues } from "@/lib/request"
@@ -41,7 +42,7 @@ export function EndpointCard({ endpoint, settings }: { endpoint: Endpoint; setti
           </div>
         ))}
 
-        <Tabs defaultValue={params.length ? "params" : "responses"}>
+        <Tabs defaultValue={endpoint.tryIt ? "try" : params.length ? "params" : "responses"}>
           <TabsList>
             {params.length > 0 && <TabsTrigger value="params">Parâmetros</TabsTrigger>}
             <TabsTrigger value="responses">Respostas</TabsTrigger>
@@ -102,7 +103,11 @@ export function EndpointCard({ endpoint, settings }: { endpoint: Endpoint; setti
           </TabsContent>
 
           <TabsContent value="try" className="pt-2">
-            <TryIt endpoint={endpoint} settings={settings} values={values} onChange={setValues} />
+            {endpoint.tryIt === "qr-connect" ? (
+              <QrConnect settings={settings} />
+            ) : (
+              <TryIt endpoint={endpoint} settings={settings} values={values} onChange={setValues} />
+            )}
           </TabsContent>
         </Tabs>
       </CardContent>

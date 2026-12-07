@@ -7,6 +7,7 @@ import type { EndpointGroup } from "@/docs/data/endpoints"
 
 export const guideSections = [
   { id: "inicio", title: "Visão geral" },
+  { id: "conectar", title: "Conectar um número" },
   { id: "autenticacao", title: "Autenticação" },
   { id: "erros", title: "Erros" },
   { id: "painel", title: "Painel de atendimento" },

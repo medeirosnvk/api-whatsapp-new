@@ -20,10 +20,16 @@ instanceRoutes.post("/instance/create", async (req, res) => {
 
   try {
     await createSession(instanceName);
-    res.status(200).json({ message: `Sessão ${instanceName} criada com sucesso.` });
+    const session = sessionsManager.getSession(instanceName);
+    res.status(200).json({
+      message: `Sessão ${instanceName} criada com sucesso.`,
+      sessionName: instanceName,
+      state: session?.connectionState ?? null,
+      qrExpiresAt: session?.qrExpiresAt ?? null,
+    });
   } catch (error) {
     console.error("Erro ao criar sessão:", error.message);
-    res.status(500).json({ error: error.message });
+    res.status(error.status || 500).json({ error: error.message });
   }
 });
 

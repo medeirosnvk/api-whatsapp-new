@@ -33,6 +33,7 @@ export type ServerEvent =
   | { type: "message"; sessionName: string; message: ChatMessage }
   | { type: "ack"; sessionName: string; chatId: string; messageId: string; ack: number }
   | { type: "session"; sessionName: string; state: string }
+  | { type: "qr"; sessionName: string; qr: string; expiresAt: string }
 
 export class ApiError extends Error {
   status: number
@@ -45,6 +46,7 @@ export class ApiError extends Error {
 export type Api = ReturnType<typeof createApi>
 
 export function createApi(baseUrl: string, apiKey: string) {
+  const credentials = { baseUrl, apiKey }
   const url = (path: string) => `${baseUrl}${path}`
   const headers = (extra: Record<string, string> = {}) => ({ "x-api-key": apiKey, ...extra })
   const enc = encodeURIComponent
@@ -76,6 +78,7 @@ export function createApi(baseUrl: string, apiKey: string) {
     json<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) })
 
   return {
+    ...credentials,
     url,
     headers,
     sessions: async () => (await json<{ sessions: Session[] }>("/instance/getAllSessions")).sessions,

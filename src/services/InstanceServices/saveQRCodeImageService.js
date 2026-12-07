@@ -2,34 +2,24 @@ const fs = require("fs");
 const path = require("path");
 const qrImage = require("qr-image");
 
-const { QRCODES_DIR: qrCodeDir } = require("../../config/paths");
+const { QRCODES_DIR } = require("../../config/paths");
 
-const saveQRCodeImage = async (qr, sessionName) => {
-  try {
-    // Garantir que o diretório de QR Codes exista
-    if (!fs.existsSync(qrCodeDir)) {
-      fs.mkdirSync(qrCodeDir, { recursive: true });
-      console.log(`Diretório criado: ${qrCodeDir}`);
-    }
+const qrCodePath = (sessionName) => path.join(QRCODES_DIR, `qrcode_${sessionName}.png`);
 
-    // Gerar o QR Code e salvar a imagem
-    const qrCodeImage = qrImage.image(qr, { type: "png" });
-    const qrCodeFileName = `qrcode_${sessionName}.png`;
-    const qrCodeFilePath = path.join(qrCodeDir, qrCodeFileName);
+/**
+ * Gera o PNG do QR Code, salva em QRCODES_DIR (sobrescrevendo o anterior)
+ * e devolve a imagem como data URL.
+ */
+const saveQRCodeImage = (qr, sessionName) => {
+  const png = qrImage.imageSync(qr, { type: "png", margin: 2, size: 8 });
 
-    const qrCodeWriteStream = fs.createWriteStream(qrCodeFilePath);
-    qrCodeImage.pipe(qrCodeWriteStream);
+  fs.mkdirSync(QRCODES_DIR, { recursive: true });
+  fs.writeFileSync(qrCodePath(sessionName), png);
 
-    qrCodeWriteStream.on("finish", () => {
-      console.log(`QR Code image saved: ${qrCodeFilePath}`);
-    });
-
-    qrCodeWriteStream.on("error", (error) => {
-      console.error(`Erro ao salvar a imagem do QR Code: ${error.message}`);
-    });
-  } catch (error) {
-    console.error(`Erro ao salvar QR Code para ${sessionName}: ${error.message}`);
-  }
+  return `data:image/png;base64,${png.toString("base64")}`;
 };
 
-module.exports = { saveQRCodeImage };
+/** Apaga o PNG do QR Code da sessão, se existir. */
+const deleteQRCodeImage = (sessionName) => fs.rmSync(qrCodePath(sessionName), { force: true });
+
+module.exports = { saveQRCodeImage, deleteQRCodeImage, qrCodePath };
