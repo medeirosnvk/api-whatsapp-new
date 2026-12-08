@@ -2,12 +2,29 @@
 
 <img src="web/public/favicon.svg" width="56" alt="" />
 
-WhatsappNew é um projeto de código aberto (MIT) para instalar no seu próprio ambiente: um painel web de atendimento e uma API HTTP para conectar números de WhatsApp (via [whatsapp-web.js](https://wwebjs.dev/)). Não é um serviço: não há instância pública nem cadastro, cada pessoa roda a sua.
+WhatsappNew é um projeto de código aberto (MIT) para instalar no seu próprio ambiente: uma API HTTP para gerenciar várias conexões (números) de WhatsApp, enviar mensagens, ler conversas e acompanhar eventos em tempo real, via [whatsapp-web.js](https://wwebjs.dev/). Um painel web de atendimento vem junto. Não é um serviço: não há instância pública nem cadastro, cada pessoa roda a sua.
 
 Apresentação do projeto: https://www.kemle.com.br/whatsappnew/
 
 > [!WARNING]
 > **Este projeto não é a API oficial do WhatsApp/Meta.** Ele usa o WhatsApp Web (whatsapp-web.js). O número pode ser restringido ou banido. Use por sua conta e risco e respeite os termos do WhatsApp. WhatsApp é marca da Meta; este projeto não tem afiliação, patrocínio nem endosso da Meta.
+
+## O que a API faz
+
+- Várias conexões, cada número com um nome: criar, ler o QR Code, consultar o estado, reconectar e excluir
+- Envio de texto, arquivo por URL ou base64 e áudio, um destinatário por chamada
+- Verificação se um número tem WhatsApp, um por chamada
+- Conversas e mensagens: listar, responder citando, enviar mídia, marcar como lida e baixar arquivos
+- Eventos em tempo real por Server-Sent Events em `/events`
+
+```bash
+curl -X POST http://localhost:3000/message/sendText/loja \
+  -H "x-api-key: $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"number":"5500900000000","textMessage":{"text":"Olá!"}}'
+```
+
+Não há webhook, fila, envio em lote nem agendamento: a lista e o ritmo dos envios ficam no seu sistema.
 
 ## Requisitos
 
@@ -120,7 +137,7 @@ Ao criar ou alterar uma rota, atualize `web/src/docs/data/endpoints.ts`.
 | POST | `/message/sendMedia/:instanceName` | `{ number, mediaMessage: { media (URL), fileName, caption } }` |
 | POST | `/message/sendBase64/:instanceName` | `{ number, mediaMessage: { base64, mimeType, fileName, caption } }` |
 | POST | `/message/sendAudioBase64/:instanceName` | `{ number, mediaMessage: { base64, fileName, caption } }` |
-| POST | `/chat/whatsappNumbers/:sessionName` | `{ numbers: ["55..."] }`: verifica se o número tem WhatsApp |
+| POST | `/chat/whatsappNumbers/:sessionName` | `{ numbers: ["55..."] }`: verifica se o número tem WhatsApp (só o primeiro número da lista é verificado) |
 | GET | `/listAllFiles` | Lista as mídias recebidas, com a URL de cada uma (base: `PUBLIC_URL` ou o host da requisição) |
 | GET | `/media/...` | Arquivos das mídias recebidas |
 | GET | `/events` | Eventos em tempo real (SSE) para o painel |
