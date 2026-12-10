@@ -3,6 +3,7 @@ const clientDataStore = require("./clientDataStore");
 const { removeSessionAuth } = require("./sessionAuthFiles");
 const { deleteQRCodeImage } = require("./saveQRCodeImageService");
 const { emit: emitChatEvent } = require("../chatEvents");
+const { cancelRecovery } = require("./createSessionService");
 
 const LOGOUT_TIMEOUT_MS = 15000;
 
@@ -15,6 +16,7 @@ const withTimeout = (promise, ms) =>
  * QR Code e registro no clientData.json. Devolve false se a sessão não existia.
  */
 const disconnectSession = async (sessionName) => {
+  cancelRecovery(sessionName);
   const session = sessionsManager.getSession(sessionName);
   const client = session?.client;
   const known = clientDataStore.exists() && Boolean(clientDataStore.get(sessionName));

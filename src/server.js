@@ -10,6 +10,7 @@ const messageRoutes = require("./routes/messageRoutes");
 const qrCodeRoutes = require("./routes/qrCodeRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const { restoreAllSessions } = require("./services/InstanceServices/restoreAllSessionsService");
+const { startWatchdog } = require("./services/InstanceServices/sessionWatchdog");
 const clientDataStore = require("./services/InstanceServices/clientDataStore");
 const { apiKeyAuth } = require("./middlewares/apiKeyAuth");
 const { QRCODES_DIR, MEDIA_DIR, WEB_DIST_DIR, ERROR_LOG_FILE } = require("./config/paths");
@@ -84,6 +85,7 @@ const startHttpServer = () => {
     .on("listening", () => {
       console.log(`Servidor HTTP LOCALHOST iniciado na porta ${port}`);
       restoreAllSessions();
+      startWatchdog();
     });
 };
 
@@ -102,6 +104,7 @@ const startHttpsServer = () => {
   httpsServer.on("error", onServerError).listen(port, () => {
     console.log(`Servidor HTTPS iniciado na porta ${port}`);
     restoreAllSessions();
+    startWatchdog();
   });
 };
 

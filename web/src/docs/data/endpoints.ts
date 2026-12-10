@@ -117,7 +117,7 @@ export const groups: EndpointGroup[] = [
         responses: [
           {
             status: 200,
-            description: "Estado da sessão: connecting, open, disconnected, auth_failure ou banned.",
+            description: "Estado da sessão: connecting, open, reconnecting, disconnected, auth_failure, error ou banned (banned só quando o WhatsApp avisa o banimento).",
             body: { instanceName: "desafio43", state: "open" },
           },
           { status: 404, description: "Sessão não encontrada.", body: { error: "Instance not found", instanceName: "desafio43" } },

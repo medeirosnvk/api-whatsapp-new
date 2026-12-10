@@ -77,6 +77,11 @@ Para acessar de outro computador, publique com um proxy reverso e HTTPS (exemplo
 | `PORT` | sim | Porta do servidor |
 | `API_KEY` | sim | Chave exigida no header `x-api-key`. Sem ela todas as rotas respondem 503 |
 | `QR_TIMEOUT_MINUTES` | não | Prazo para ler o QR Code de uma sessão nova. Depois disso ela é descartada. Padrão: 5 |
+| `RECONNECT_MAX_ATTEMPTS` | não | Tentativas de recriar uma sessão que caiu (espera de 5 s, 15 s, 1 min e 5 min). Só `LOGOUT`/`UNPAIRED` encerram a sessão; as outras quedas mantêm o login salvo. Padrão: 10 |
+| `STARTUP_STAGGER_MS` | não | Intervalo entre a subida de cada sessão ao iniciar. Padrão: 20000 |
+| `WATCHDOG_INTERVAL_MS` | não | Verificação do estado das sessões abertas (`getState`); 3 falhas seguidas recriam a sessão. Padrão: 60000 |
+| `PROTOCOL_TIMEOUT_MS` | não | Tempo máximo de cada comando ao Chromium. Padrão: 120000 |
+| `WWEBJS_WEB_VERSION` | não | Fixa a versão do WhatsApp Web (ex.: `2.3000.1058283154-alpha`, do cache wppconnect-team/wa-version). Vazio: versão ao vivo |
 | `PUBLIC_URL` | não | Endereço público completo (ex.: `https://seu-dominio.com`), usado nas URLs de `/listAllFiles`. Vazio: o endereço da requisição ou `X-Forwarded-Proto`/`X-Forwarded-Host` do proxy |
 | `NODE_ENV` | não | `production` liga o HTTPS |
 | `SSL_CERT_DIR` | com `production` sem proxy | Pasta do certificado HTTPS (ex.: `/etc/letsencrypt/live/seu-dominio.com`) |

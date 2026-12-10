@@ -8,6 +8,8 @@ export const stateLabels: Record<string, string> = {
   disconnected: "Desconectada",
   auth_failure: "Falha de autenticação",
   banned: "Banida",
+  reconnecting: "Reconectando",
+  error: "Erro (reconexão esgotada)",
   expired: "Expirada (QR Code não lido)",
 }
 

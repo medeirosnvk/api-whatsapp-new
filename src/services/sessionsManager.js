@@ -36,6 +36,9 @@ module.exports = {
     return sessions.get(sessionName);
   },
 
+  /** Nome, client e estado de cada sessão (uso interno, ex.: watchdog). */
+  listClients: () => Array.from(sessions.entries()).map(([name, data]) => ({ name, client: data.client, connectionState: data.connectionState })),
+
   /**
    * Retorna todas as sessões armazenadas no gerenciador.
    * @returns {Array} - Lista de todas as sessões com dados relevantes.
